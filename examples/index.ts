@@ -53,12 +53,12 @@ import { tour } from './sheets/tour.js';
 
 export const EXAMPLES: Example[] = [tour, projectile, filter, matching, tolerance, washer, earth, beam, wall, orbits, spectrum, laplace, phasors, cooling, hardware, drum, skin, mortgage, shapes, noisy, stairs, sway, hues, shooting, heat, fringes, trials, terrain, polyhedra, fields, neighbourhoods, charges, summit, extremes];
 
-export interface Built { slug: string; title: string; summary: string; text: string; sheet: Sheet; symbolic: boolean }
+export interface Built { slug: string; title: string; summary: string; description: string; featured: boolean; text: string; sheet: Sheet; symbolic: boolean }
 
 export function buildAll(): Built[] {
   return EXAMPLES.map((e) => {
     const sheet = new Sheet();
     e.build(sheet);
-    return { slug: e.slug, title: e.title, summary: e.summary, text: saveWorksheet(sheet.ws), sheet, symbolic: e.symbolic === true };
+    return { slug: e.slug, title: e.title, summary: e.summary, description: e.description, featured: e.featured === true, text: saveWorksheet(sheet.ws), sheet, symbolic: e.symbolic === true };
   });
 }

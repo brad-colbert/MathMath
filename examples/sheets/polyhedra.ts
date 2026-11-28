@@ -19,6 +19,8 @@ export const polyhedra: Example = {
   slug: 'polyhedra',
   title: 'Uniform polyhedra',
   summary: 'The 80 uniform polyhedra and their duals, drawn with Polyhedron: a snub, a star, a dual, and any of them by number.',
+  description: 'Every uniform polyhedron has regular faces and identical vertices. There are 80: the five Platonic solids, the thirteen Archimedean ones, prisms, antiprisms and 57 stars whose faces cross. PolyLookup gives one\'s name, dual and Wythoff symbol from its number, and Polyhedron draws it in a surface plot that turns when dragged.\n\n'
+    + 'The sheet draws the snub dodecahedron, its triangles and pentagons in different colours, then its dual, the pentagonal hexecontahedron. It explains how a Wythoff symbol builds a solid from a spherical triangle with angles π/p, π/q and π/r, and draws 3|2 5/2, the great stellated dodecahedron, and number 80, the great dirhombicosidodecahedron, whose 60 squares pass through the centre. A last plot draws any of them from a number n, made into a string with concat and num2str.',
   build(s) {
     s.text('A uniform polyhedron has regular faces and every vertex alike. There are 80 of them, as Mathcad numbers them: the five Platonic solids, the thirteen Archimedean ones, prisms and antiprisms, and 57 stars whose faces pass through each other. Each has a name, a dual and a Wythoff symbol, which PolyLookup gives.');
     s.row('\\mathrm{PolyLookup}\\left(34\\right)=');

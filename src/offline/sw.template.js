@@ -116,6 +116,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return;
+  // Asked for straight from the server, as the app asks for the newest list of examples: the network answers.
+  if (request.cache === 'no-store') return;
   if (request.mode === 'navigate' && (url.pathname === BASE || url.pathname === `${BASE}index.html`)) {
     // The page, whatever follows it, as ?gist=: it reads that itself.
     event.respondWith((async () => (await (await caches.open(CACHE)).match(BASE)) ?? fetch(request))());

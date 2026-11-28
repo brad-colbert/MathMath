@@ -19,6 +19,8 @@ export const shapes: Example = {
   slug: 'shapes',
   title: 'Shapes in three dimensions',
   summary: 'A torus, a helix and a sphere from CreateMesh and CreateSpace, coordinates converted between systems, and points spaced on a log scale.',
+  description: 'A surface in space is a function of two parameters that returns a point, and CreateMesh samples it on a grid for a 3D plot. The sheet builds a torus with radii 3 and 1 on a 36 by 18 grid, then a helix of three turns from CreateSpace, drawn as a space curve colored by height. A third plot makes a lumpy sphere: CreateMesh gets a radius that varies with the two angles, plus a mapping function that turns each point into x, y and z with sph2xyz.\n\n'
+    + 'It also converts single points between coordinate systems with xy2pol and xyz2sph, and back with sph2xyz, with angles in radians. Last, logspace spaces five frequencies evenly in their logarithm from 10 Hz to 100 kHz, units included, and logpts spaces points evenly within a decade, giving 1, 4 and 7.',
   build(s) {
     s.text('Shapes in three dimensions. A surface is a function of two parameters that gives a point in space; CreateMesh samples it on a grid, and a 3D plot draws the grid. CreateSpace does the same for a curve, with one parameter.');
     s.section('A torus: a circle of radius r swept round a circle of radius R. u goes round the big circle and v round the small one.', true);

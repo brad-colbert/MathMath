@@ -21,6 +21,8 @@ export const matching: Example = {
   slug: 'matching',
   title: 'Matching an antenna',
   summary: 'Two parts that match a 25 Ω antenna to a 50 Ω radio, designed by formula and checked on a Smith chart.',
+  description: 'A small 100 MHz antenna measures about 25 − 15j Ω, modelled as a resistor, inductor and capacitor in series, while the radio expects 50 Ω. zToGamma gives its reflection coefficient, and vswr, returnLoss and mismatchLoss show what the mismatch costs.\n\n'
+    + 'An L network fixes it: an inductor in series with the antenna, then a capacitor across the line. Q comes from the ratio of the two resistances, and from it the series reactance, the shunt susceptance and the part values in nH and pF. parallel combines the capacitor with the inductor and antenna to give the input impedance. A Smith chart from 80 to 120 MHz shows the antenna alone and matched, the match passing through the center at 100 MHz, beside a plot of each one\'s standing-wave ratio.',
   build(s) {
     s.text('Matching an antenna. A small antenna for 100 MHz measures about 25 − 15j Ω, and the radio expects 50 Ω. The mismatch reflects some of the power back to the transmitter. Two parts, an inductor and a capacitor, fix it at the design frequency.');
     s.section('The antenna. Near resonance it acts as a resistor, an inductor and a capacitor in series.', true);

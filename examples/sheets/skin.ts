@@ -19,6 +19,8 @@ export const skin: Example = {
   slug: 'skin',
   title: 'The skin effect in a wire',
   summary: 'Alternating current crowds to the surface of a copper bar: Bessel functions of a complex argument give its spread and the resistance it costs.',
+  description: 'Alternating current crowds toward the outside of a conductor, so a thick bar carries it like a hollow tube. For a copper bar 10 mm across, the sheet computes the skin depth δ at 60 Hz and 10 kHz from the conductivity and μ0. It then writes the current density at radius r as a ratio of J0 of a complex argument, with wavenumber (1 − i)/δ, and plots it across the bar at 60 Hz, 1 kHz and 10 kHz.\n\n'
+    + 'The internal impedance per metre comes from J0 and J1 of the same complex argument. Its real part, compared with the DC resistance, is a quarter of a percent higher at 60 Hz, 45% higher at 1 kHz and four times as large at 10 kHz, approaching a/(2δ) + ¼. A log-log plot over five decades of frequency shows the ratio flat at 1, then rising as √f.',
   build(s) {
     s.text('The skin effect in a wire. Direct current spreads evenly across a conductor, but alternating current crowds towards its surface, so a thick wire carries AC as if it were a thinner tube. Inside a round wire the current density follows the Bessel function J0 of a complex argument.');
     s.section('A copper bar 10 mm across, and the depth at which a field dies away by 1/e at each frequency.', true);

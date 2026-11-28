@@ -25,10 +25,9 @@
  */
 import { convertLatexToMarkup } from 'mathlive';
 import { escapeText } from '../latex/latex.js';
+import { drawnStrings } from '../render/drawn.js';
 
-/** Each string, \text{"…"}, in braces, with its quotes straight. */
-export const drawnStrings = (latex: string): string =>
-  latex.replace(/\\text\{"(?:[^{}\\]|\\.)*"\}/g, (s) => `{${s.replace(/"/g, '\\char34{}')}}`);
+export { drawnStrings } from '../render/drawn.js';
 
 export const mathMarkup = (latex: string): string => convertLatexToMarkup(drawnStrings(latex));
 

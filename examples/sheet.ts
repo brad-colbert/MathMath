@@ -327,6 +327,13 @@ export interface Example {
   title: string;
   /** One sentence for the gallery. */
   summary: string;
+  /**
+   * A paragraph or two on the problem and what the sheet shows, for a page about it that someone reads before
+   * opening it. Paragraphs are separated by a blank line.
+   */
+  description: string;
+  /** One of the few shown as cards on the splash, which the page carries before any script runs. */
+  featured?: true;
   /** Whether it uses symbolic evaluation, which only the browser can check. */
   symbolic?: boolean;
   build(s: Sheet): void;

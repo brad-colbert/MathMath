@@ -23,6 +23,8 @@ export const cooling: Example = {
   slug: 'cooling',
   title: 'Fitting a cooling curve',
   summary: 'Coffee readings fitted with a line, an exponential and a model of our own, and when it will be cool enough to drink.',
+  description: 'Sixteen thermometer readings from a cup of coffee, taken every two minutes for half an hour, are fitted three ways. A straight line from line has a stderr of nearly 4 °C, and its misses follow a pattern that shows the data bends. expfit fits a·e^(b·x) + c, whose constant is the room temperature and whose −1/b is the time constant, and leaves less than a tenth of the line\'s error.\n\n'
+    + 'genfit then fits Newton\'s law of cooling written with the room temperature, starting temperature and time constant as its parameters, so they read off directly. Plots compare the fits inside the data and over the next 90 minutes, where a quadratic from regress turns and heats the coffee up again. root finds when the coffee falls to 60 °C, about ten and a half minutes in.',
   build(s) {
     s.text('Fitting a cooling curve. A thermometer in a cup of coffee, read every two minutes for half an hour. Which curve describes it, and what does each say about the hour and a half after?');
     s.section('The readings: time in minutes and temperature in °C, as plain numbers, since the fitting functions take numbers without units.', true);

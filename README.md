@@ -121,19 +121,52 @@ A build with `MATHMATH_SITE` set to a folder holding `site.json` adds a host's o
 app: extra Content Security Policy sources, a script loaded after the app, and a link to the source code in
 About. When the source is a GitHub repository, Share also points to its Discussions' Show and tell, for people
 to post what they've made. The script can fill `#site-slot`, a bar at the left of the desk, clear of the paper and of Help on the right,
-that otherwise stays hidden and never prints. A tall ad, such as 160 × 600, suits it.
+that otherwise stays hidden and never prints; it shows on wide screens and as a strip on phones.
 
 ```json
 {
-  "csp": { "script-src": ["https://ads.example.com"], "frame-src": ["https://ads.example.com"] },
+  "csp": { "script-src": ["https://widgets.example.com"], "frame-src": ["https://widgets.example.com"] },
   "script": "extras.js",
-  "source": "https://github.com/example/MathMath"
+  "source": "https://github.com/example/MathMath",
+  "home": "home.html",
+  "links": [{ "text": "About", "href": "/about" }, { "text": "Privacy", "href": "/privacy" }],
+  "examples": "/examples/"
 }
 ```
+
+- `home` names an HTML file in the folder: a paragraph or two of the site's own, shown in the splash. It may use
+  only `p`, `h2`, `h3`, `ul`, `ol`, `li`, `a`, `strong`, `em`, `b`, `i`, `br` and `code`, with no attributes but
+  an `href` on `a` to an `https://` address or a path on the site. Anything else stops the build.
+- `links` is a row of up to eight links shown in the splash at every width, each `text` and an `href` of the same
+  kinds.
+- `examples` is where the splash's link to all the examples goes, as the site's own page of them, an `href` of the
+  same kinds. Left out, it opens the app's gallery.
 
 The build writes `dist/site/extras.js` and `dist/site/csp.txt`, the full policy for the host to send as a
 `Content-Security-Policy` header. The page carries the same policy in a `<meta>` tag, and both apply. Without
 `MATHMATH_SITE`, a build is exactly as before.
+
+Every build writes the splash into `index.html`: what MathMath is, a worked example, the featured examples as
+links (`featured: true` in `examples/sheets`), a link to them all, and the site's `home` and `links`, so the page
+reads the same before any script runs. The app takes that markup over.
+
+### Addresses
+
+- `/?example=<slug>` opens that gallery example; the address keeps it while it's open. `/#example=<slug>` opens it
+  too and is rewritten as `?example=`. A name the app doesn't know opens the app as usual; one newer than a copy
+  kept for working offline comes from the server, and with no network the app says so.
+- `/?examples` opens the gallery.
+- `/?gist=<id>` opens a shared worksheet (Share explains how).
+
+### Pages about the examples
+
+`public/examples/index.json` lists each example's `slug`, `title`, `summary` and `description` (a paragraph or
+two; paragraphs are separated by a blank line), and `featured: true` for the six on the splash. `sheetHtml(ws, { math })` in `src/render/sheet-html.ts` draws a
+worksheet as static HTML in Node, with no page, worker or algebra engine: its text, its math with the answers
+worked out, and X-Y, polar and Smith plots as SVG. `math` turns LaTeX into HTML, as MathLive's
+`convertLatexToMarkup` from `mathlive/ssr` does. It returns `{ html, missing }`, where `missing` says what it left
+out: exact answers, pictures, 3D, contour and vector field plots, and anything that reads a file. Read a
+`.mathmath` file with `loadWorksheet` from `src/format/native.ts`. `SHEET_CSS` there is a starting stylesheet.
 
 ## Contributing
 

@@ -21,6 +21,8 @@ export const laplace: Example = {
   slug: 'laplace',
   title: 'Exact answers: calculus and Laplace',
   summary: 'Symbolic derivatives, integrals, limits and series, then a spring and damper solved exactly with the Laplace transform and checked numerically.',
+  description: 'Symbolic evaluation with → takes the derivative of e^(−t)·sin(2t), its integral from 0 to infinity, the limit of (1 − cos x)/x² at 0, and a Taylor series of sin(x)/x. Keywords factor a cubic and solve v² = u² + 2·a·d for the distance d.\n\n'
+    + 'The second half models a 1 kg mass on a 5 N/m spring with a 2 N·s/m damper, pushed by a steady 5 N from rest, so x″ + 2x′ + 5x = 5. Its Laplace transform X(s) is split by parfrac, and invlaplace turns it into x(t). The final value theorem shows it settling at 1. rkfixed solves the same equation numerically, and the plot runs the exact curve through the numerical steps. root on the derivative finds the time of peak overshoot, and the largest gap between the two answers is computed.',
   symbolic: true,
   build(s) {
     s.text('Exact answers: calculus and Laplace. Press Ctrl+. for →, and MathMath answers in symbols rather than numbers. A keyword before the arrow says what to do. Then the Laplace transform solves a differential equation exactly.');

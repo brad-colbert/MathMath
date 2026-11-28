@@ -22,6 +22,8 @@ export const washer: Example = {
   slug: 'washer',
   title: 'Measuring a washer in a noisy picture',
   summary: 'Image processing on a picture made by formula: noise, dead pixels, a median filter, edges, and an area measured to within a few pixels.',
+  description: 'An inspection camera must check the area of a washer with outer radius 45 pixels and a hole of radius 20, in a 160 × 160 picture of a table lit more on the right. The picture is a matrix made by formula, then spoiled with normal noise of 12 gray levels and 3% of pixels stuck at black or white, drawn with qnorm and rnd.\n\n'
+    + 'gaussianBlur and a 3×3 medianFilter each clean a copy. Thresholding at 160 gray and counting white pixels measures the area in the raw, blurred and median-filtered pictures, each compared with the true area π·(r_o² − r_i²). The median filter removes the stuck pixels and keeps the edges where they were, so its count is the closest. sobelEdges and a threshold then draw the outline, and ditherFloydSteinberg shows the cleaned picture in black and white.',
   build(s) {
     s.text('Measuring a washer in a noisy picture. An inspection camera photographs a washer on a lit table and must check its area. The picture is noisy, and some of the sensor\'s pixels are stuck black or white. A matrix is a picture here, so we make one by formula, spoil it, then clean it up and measure.');
     s.section('The scene. A washer with outer radius 45 pixels and hole radius 20, bright on a table lit more on the right.', true);

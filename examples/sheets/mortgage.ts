@@ -19,6 +19,8 @@ export const mortgage: Example = {
   slug: 'mortgage',
   title: 'A mortgage, month by month',
   summary: 'A 30-year loan: its payment, where each payment goes, what paying a little extra saves, and whether solar panels pay their way.',
+  description: 'The loan is 320 000 at 6.5% a year, repaid monthly over 30 years. pmt gives the monthly payment, and cumint shows that the total interest is more than the loan itself. ipmt and ppmt split each payment into interest and principal, and cumprn tracks the balance. Plots show interest and principal crossing after about 19 and a half years, and what is still owed month by month.\n\n'
+    + 'nper shows that paying 200 more a month ends the loan nearly seven years sooner and saves more than 100 000 in interest. A 15-year loan at 5.75% is compared, with rate recovering the rate from the payment. Last, solar panels costing 14 000 and saving 1400 a year, rising 3% a year for 20 years, are judged with irr and npv: they return about 10.6% a year and are worth some 5500 more than paying down the loan.',
   build(s) {
     s.text('A mortgage, month by month. A loan of 320 000 at 6.5% a year, repaid monthly over 30 years. The finance functions follow the spreadsheet signs: money received, as the loan, is positive, and money paid out negative.');
     s.section('The loan, and the monthly payment. The rate is per period, so the yearly rate is divided by 12.', true);

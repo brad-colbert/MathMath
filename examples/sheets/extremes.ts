@@ -19,6 +19,8 @@ export const extremes: Example = {
   slug: 'extremes',
   title: 'Floods, signals and winds',
   summary: 'Distributions for real questions: a hundred-year flood from Gumbel, a radar threshold from Rayleigh and Rice, wind from von Mises, gas speeds from Maxwell, and a triangular estimate.',
+  description: 'Each distribution has d, p, q and r functions: density, cumulative chance, inverse and random draws. Sixty years of river peaks drawn with rgumbel give the Gumbel location and scale by the method of moments. qgumbel then finds the hundred-year flood level, and pgumbel the chance of topping 7 m in one year or in the next 30.\n\n'
+    + 'A radar threshold is set with qrayleigh so noise crosses it once in a thousand looks, and price, the Rice distribution’s cumulative chance, gives how often an echo of amplitude 4 crosses it, about two times in three. A polar plot of dvonmises shows wind direction, and pvonmises the chance it falls within 30° of the usual. pmaxwell gives the share of nitrogen molecules faster than 1 km/s at 300 K, and ptri and qtri turn a 3, 5 and 10 day task estimate into odds.',
   build(s) {
     s.heading('Floods, signals and winds');
     s.text('Each distribution has four functions: d for its density, p for the chance of a value at or below x, q to go back from a chance to a value, and r for random draws. These five answer questions the normal distribution can\'t.');

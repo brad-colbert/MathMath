@@ -19,6 +19,8 @@ export const fields: Example = {
   slug: 'fields',
   title: 'Fields of arrows',
   summary: 'Vector field plots: a whirlpool from a complex matrix, a pendulum\'s phase portrait, the gradient of a hill, and arrows in space.',
+  description: 'Each vector field plot draws an arrow at every point, scaled so the longest reaches the next point. The first is a whirlpool given as a 15 × 15 matrix of complex numbers, real part across and imaginary part up, with the water spiralling in to the middle.\n\n'
+    + 'A pendulum\'s phase portrait comes from a function of θ and ω returning (ω, −sin θ), its arrows coloured by length: they circle round the bottom and part near the top, at θ = ±π. The gradient of a hill with two bumps, written ∇h, sits beside a contour plot of h and crosses its level lines at right angles. Last, 64 points on a sphere carry arrows pointing straight out, given as six arrays in a 3D plot that can be turned.',
   build(s) {
     s.text('A vector field plot draws an arrow at each point, its length in proportion, the longest reaching the next point. Choose it from Format → Vector field plot.');
     s.section('A whirlpool, written as Mathcad writes a field: a matrix of complex numbers, the real part across and the imaginary part up, row i at x = i and column j at y = j. Water spirals in towards the middle: inward, and round.', true);

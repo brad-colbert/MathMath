@@ -79,3 +79,18 @@ export function startOffline(events: OfflineEvents): void {
     // Not allowed here, as on a server whose certificate the browser doesn't trust: the app works online.
   });
 }
+
+/**
+ * Takes a newer version that's already downloaded and waiting, by reloading into it; false when there's none. For a
+ * page that has only just opened, so there's nothing to lose: an address it can't follow may name what's newer.
+ */
+export async function takeWaitingUpdate(): Promise<boolean> {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return false;
+  const sw = navigator.serviceWorker;
+  const registration = await sw.getRegistration(import.meta.env.BASE_URL).catch(() => undefined);
+  const waiting = registration?.waiting;
+  if (!waiting || !sw.controller) return false;
+  sw.addEventListener('controllerchange', () => window.location.reload());
+  waiting.postMessage('update');
+  return true;
+}

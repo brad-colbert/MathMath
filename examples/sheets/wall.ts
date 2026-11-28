@@ -25,6 +25,8 @@ export const wall: Example = {
   slug: 'wall',
   title: 'Heat loss through a wall',
   summary: 'Layers in series, temperatures through the wall in °C, and how much insulation pays: vectors, sums and units.',
+  description: 'A house wall of plasterboard, mineral wool, plywood and brick keeps a room at 20 °C on a −5 °C day. Thicknesses and conductivities are vectors, and the vectorize arrow divides them element by element into thermal resistances. With the still-air films on each face, sum gives the total in series, then the U-value and the heat lost through 30 m² of wall in watts.\n\n'
+    + 'The same heat flow crosses every layer, so the temperature at each interface follows from the resistances before it, and a plot in °C shows nearly all the drop across the wool. The last part prices a heating season of 3000 kelvin-days at 12 cents a kilowatt-hour and plots the yearly cost against wool thickness up to 300 mm. The first few centimeters save the most; past about 150 mm each extra one buys little.',
   build(s) {
     s.text('Heat loss through a wall. A house wall of four layers keeps a room at 20 °C on a −5 °C day. How much heat leaks through it, how cold is each layer, and how much would thicker insulation save in a year?');
     s.section('The layers, from inside to out: plasterboard, mineral wool, plywood and brick. Thickness and conductivity of each, as vectors.', true);

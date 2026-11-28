@@ -2288,7 +2288,12 @@ if (pdftotext) {
     return { open: !s.hidden, text: s.innerText, focus: document.activeElement?.textContent ?? '' };
   });
   let s = await splash();
-  check('the splash shows when the app opens, with the copyright', s.open && s.text.includes('© 2026 Pelican Labs, LLC') && s.text.includes('GNU Affero') && s.text.includes('not affiliated with or endorsed by PTC'), s.text.slice(0, 120));
+  check('the splash shows when the app opens, with the copyright, the license and no warranty in view, and the third-party notices folded', s.open && s.text.includes('© 2026 Pelican Labs, LLC') && s.text.includes('GNU Affero') && s.text.includes('with no warranty')
+    && s.text.includes('Third-party notices') && !s.text.includes('Giac, by Bernard Parisse'), s.text.slice(0, 120));
+  const atOpen = s;
+  await page.click('#splash .notices summary');
+  s = await splash();
+  check('Third-party notices opens them, in the splash', s.open && s.text.includes('Giac, by Bernard Parisse') && s.text.includes('not affiliated with or endorsed by PTC'), s.text.slice(-200));
   const giac = await page.evaluate(() => [...document.querySelectorAll<HTMLAnchorElement>('#splash .legal a.giac, #splash .legal a.giac-source')].map((a) => a.href));
   check('it names Giac, its license and its source, in every build', s.text.includes('Giac, by Bernard Parisse') && s.text.includes('GNU General Public License')
     && giac[0] === 'https://www-fourier.univ-grenoble-alpes.fr/~parisse/giac.html' && /\/giac_2\.0\.0-14\.tar\.gz$/.test(giac[1] ?? ''), giac);
@@ -2324,7 +2329,7 @@ if (pdftotext) {
     };
   });
   check('About links the notices of the libraries the build bundles, ProseMirror, MathLive and its fonts, and CMU Serif, and they are served', bundled.prosemirror && bundled.mathlive && bundled.fonts && bundled.cmu, bundled);
-  check('it says what the app is, and its button has focus', s.text.includes('So good we named it twice') && s.focus === 'Start calculating', s.focus);
+  check('it says what the app is, and its button has focus', atOpen.text.includes('So good we named it twice') && atOpen.focus === 'Start calculating', atOpen.focus);
   await page.keyboard.press('Escape');
   await sleep(60);
   check('Esc closes it', !(await splash()).open);
@@ -3352,6 +3357,179 @@ if (pdftotext) {
   check('] in a for loop\'s body adds a line to the loop', body.length === 3 && body[1].k === 'for' && body[1].body.body.length === 2, m.regions[0].content);
   check('and the loop runs both lines', (await shown(page)).join('|').replace(/[\s​]/g, '').includes('f(4)=10'), await shown(page));
   await page.close();
+}
+
+// Examples by address, and the words the page carries before any script: the splash, written in by the build.
+{
+  const built = buildAll();
+  const raw = readFileSync('dist/index.html', 'utf8');
+  const words = raw.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  check('the page as served says what MathMath is, with no script run', /Write math the way you would on paper/.test(words) && /Click on the paper and type/.test(words) && /© 2026 Pelican Labs, LLC/.test(words), words.slice(0, 200));
+  const links = [...raw.matchAll(/<a class="example-link" data-slug="([^"]+)" href="\/\?example=([^"]+)"/g)];
+  const featured = built.filter((b) => b.featured);
+  check('it links the featured examples by their addresses, with their titles and summaries, and then all of them', featured.length === 6 && links.length === featured.length && links.every((m, i) => m[1] === featured[i]!.slug && m[2] === featured[i]!.slug)
+    && featured.every((b) => raw.includes(b.title.replace(/&/g, '&amp;')) && raw.includes(b.summary.replace(/&/g, '&amp;'))) && raw.includes(`<a class="all-examples" data-gallery href="/?examples">All ${built.length} examples →</a>`), links.map((m) => m[1]));
+  check('the script that hides it, when it isn\'t wanted, comes first, before the page is drawn', raw.indexOf('<script src="/boot.js"></script>') > 0 && raw.indexOf('<script src="/boot.js"></script>') < raw.indexOf('<link rel="stylesheet"') && raw.indexOf('<script src="/boot.js"></script>') < raw.indexOf('id="splash"'));
+
+  // With no script, and with it, a first visit reads the same.
+  const noScript = await browser.newPage();
+  await noScript.setJavaScriptEnabled(false);
+  await noScript.goto(url);
+  const without = await noScript.evaluate(() => {
+    const s = document.getElementById('splash')!;
+    return { shown: getComputedStyle(s).display !== 'none', text: (s.querySelector('.card') as HTMLElement).innerText };
+  });
+  await noScript.close();
+  const page = await fresh(true);
+  await page.evaluate(() => localStorage.removeItem('mathmath.splash'));
+  await page.reload();
+  await page.waitForFunction('!!window.mathmath');
+  const withScript = await page.evaluate(() => {
+    const s = document.getElementById('splash')!;
+    return { shown: !s.hidden && getComputedStyle(s).display !== 'none', text: (s.querySelector('.card') as HTMLElement).innerText, count: document.querySelectorAll('#splash').length };
+  });
+  // The one line that differs: with no script, that it needs one, in place of how to start.
+  const needs = /\n*MathMath runs in the browser, so it needs JavaScript turned on to calculate\.\n*/;
+  const start = /\n*Click on the paper and type\. F1 opens help any time\.\n*/;
+  const scriptless = without.text.replace(needs, '\n\n');
+  const scripted = withScript.text.replace(start, '\n\n');
+  check('with a script, the app takes over the same splash: one, showing the same words but for how to start', without.shown && withScript.shown && withScript.count === 1
+    && needs.test(without.text) && !start.test(without.text) && start.test(withScript.text) && scriptless.replace(/\s+/g, ' ') === scripted.replace(/\s+/g, ' '),
+    { without: scriptless.slice(0, 300), with: scripted.slice(0, 300) });
+
+  // Tab reaches the example links; Enter on one opens it here, with its name in the address.
+  let reached = false;
+  for (let i = 0; i < 12 && !reached; i++) {
+    await page.keyboard.press('Tab');
+    reached = await page.evaluate(() => (document.activeElement as HTMLElement | null)?.classList.contains('example-link') ?? false);
+  }
+  check('Tab moves through the splash to its example links', reached);
+  // It fits a 1366 × 768 screen with nothing to scroll, as it did before it carried examples.
+  await page.setViewport({ width: 1366, height: 768 });
+  await sleep(100);
+  const fits = await page.evaluate(() => {
+    const c = document.querySelector('#splash .card') as HTMLElement;
+    return { scroll: c.scrollHeight, client: c.clientHeight };
+  });
+  check('the splash fits a 1366 × 768 screen without a scrollbar', fits.scroll <= fits.client, fits);
+  await page.setViewport({ width: 1000, height: 1200 });
+  if (reached) {
+    const slug = await page.evaluate(() => (document.activeElement as HTMLElement).dataset.slug!);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction((t) => (window as any).mathmath.doc.name === t, { timeout: 5000 }, built.find((b) => b.slug === slug)!.title).catch(() => {});
+    const r = await page.evaluate(() => ({ name: (window as any).mathmath.doc.name, search: location.search, splash: !document.getElementById('splash')!.hidden, loads: performance.getEntriesByType('navigation').length }));
+    check('Enter on an example\'s link opens it in place, without loading the page again, its name in the address', r.name === built.find((b) => b.slug === slug)!.title && r.search === `?example=${slug}` && !r.splash, r);
+  }
+  // All of them: the gallery, as the toolbar opens it; and ?examples, as a page with no script links to it.
+  await page.click('#toolbar .version');
+  await page.waitForSelector('#splash:not([hidden]) a.all-examples');
+  await page.click('#splash a.all-examples');
+  await sleep(150);
+  const all = await page.evaluate(() => ({ gallery: !document.getElementById('examples')!.hidden, splash: !document.getElementById('splash')!.hidden, href: location.href }));
+  check('All examples on the splash opens the gallery, in place', all.gallery && !all.splash && !all.href.includes('?examples'), all);
+  await page.keyboard.press('Escape');
+  // Another sheet takes its name out of the address; a gallery pick puts it in.
+  await page.evaluate(() => [...document.querySelectorAll<HTMLButtonElement>('#toolbar button')].find((b) => b.textContent === 'New')!.click());
+  await sleep(100);
+  check('a new sheet clears the example from the address', await page.evaluate(() => location.search === ''));
+  await page.evaluate(() => [...document.querySelectorAll<HTMLButtonElement>('#toolbar button')].find((b) => b.textContent === 'Examples')!.click());
+  await page.waitForSelector('#examples [data-slug="beam"]', { timeout: 5000 });
+  await page.click('#examples [data-slug="beam"]');
+  await page.waitForFunction(() => location.search === '?example=beam', { timeout: 5000 }).catch(() => {});
+  check('an example picked from the gallery puts its name in the address', await page.evaluate(() => location.search === '?example=beam'));
+  await page.close();
+
+  /** Opens the app at an address, the splash on, as for a first visit, and says what opened. */
+  const open = async (address: string, onRequest?: (r: import('puppeteer-core').HTTPRequest) => boolean, splashOff = false) => {
+    const p = await browser.newPage();
+    const alerts: string[] = [];
+    p.on('pageerror', (e) => problems.push(`page error: ${String((e as Error).stack ?? e).slice(0, 300)}`));
+    p.on('dialog', (d) => {
+      alerts.push(d.message());
+      void d.accept();
+    });
+    await p.evaluateOnNewDocument(`try { localStorage.setItem('mathmath.offline', 'off'); ${splashOff ? "localStorage.setItem('mathmath.splash', 'off')" : "localStorage.removeItem('mathmath.splash')"} } catch {}`);
+    // Whether the splash was marked hidden when the page drew it, before the app ran.
+    await p.evaluateOnNewDocument(`new MutationObserver((_, o) => { if (document.getElementById('splash')) { window.__splashOff = document.documentElement.classList.contains('splash-off'); o.disconnect(); } }).observe(document, { childList: true, subtree: true });`);
+    await p.evaluateOnNewDocument('globalThis.__name = (f) => f;');
+    if (onRequest) {
+      await p.setRequestInterception(true);
+      p.on('request', (r) => {
+        if (!onRequest(r)) void r.continue();
+      });
+    }
+    let opened = 0;
+    await p.exposeFunction('__opened', () => opened++);
+    await p.goto(`${url}${address}`);
+    await p.waitForFunction('!!window.mathmath');
+    await p.evaluate(() => {
+      const doc = (window as any).mathmath.doc;
+      const replace = doc.replace.bind(doc);
+      doc.replace = (...a: unknown[]) => {
+        (window as any).__opened();
+        return replace(...a);
+      };
+    });
+    await sleep(800);
+    const r = await p.evaluate(() => ({
+      name: (window as any).mathmath.doc.name as string, href: location.href, splash: !document.getElementById('splash')!.hidden,
+      off: (window as any).__splashOff as boolean, status: document.getElementById('toolbar')!.innerText,
+    }));
+    await p.close();
+    return { ...r, alerts, opened };
+  };
+  let r = await open('?example=wall');
+  check('?example= opens that example, not the splash, which never showed', r.name === 'Heat loss through a wall' && !r.splash && r.off && r.href === `${url}?example=wall`, r);
+  r = await open('#example=matching');
+  check('#example=, as older links have it, opens it too, the address rewritten as ?example=', r.name === 'Matching an antenna' && !r.splash && r.off && r.href === `${url}?example=matching`, r);
+  r = await open('?example=wall#example=wall');
+  check('a link with both forms opens the example once, the # gone before anything else can read it', r.name === 'Heat loss through a wall' && r.href === `${url}?example=wall` && r.opened === 0, r);
+  r = await open('', undefined, true);
+  check('turned off, the splash is hidden before the page is drawn, and stays closed', r.off && !r.splash && r.name === 'Untitled', r);
+  r = await open('');
+  check('on a first visit it isn\'t hidden: the page and the app show it', r.off === false && r.splash, r);
+  {
+    const p = await fresh(true);
+    await p.goto(`${url}?examples`);
+    await p.waitForFunction('!!window.mathmath');
+    await sleep(500);
+    const g = await p.evaluate(() => ({ gallery: !document.getElementById('examples')!.hidden, splash: !document.getElementById('splash')!.hidden, href: location.href, off: document.documentElement.classList.contains('splash-off') }));
+    check('?examples opens the gallery rather than the splash, and leaves the address plain', g.gallery && !g.splash && g.href === url && !g.off, g);
+    await p.close();
+  }
+  r = await open('?example=no-such-example');
+  check('a name that isn\'t an example opens the app as usual, with the splash, and says so', r.name === 'Untitled' && r.splash && r.href === url && /no example named “no-such-example”/.test(r.status), r);
+  r = await open('?example=%3Cscript%3E');
+  check('nor does a name that couldn\'t be one', r.name === 'Untitled' && r.splash && r.href === url, r);
+
+  // An example newer than this copy: the server's list has it, so it comes from the server.
+  const index = readFileSync('dist/examples/index.json', 'utf8');
+  const newer = JSON.stringify([...JSON.parse(index), { slug: 'brand-new', title: 'Brand new', summary: 'Newer than this copy.' }]);
+  const sheet = readFileSync('dist/examples/beam.mathmath', 'utf8');
+  // The app asks for the list twice: the one this copy came with, then the server's, straight from the network.
+  let asked = 0;
+  r = await open('?example=brand-new', (req) => {
+    if (req.url() === `${url}examples/index.json`) {
+      void req.respond({ status: 200, contentType: 'application/json', body: asked++ === 0 ? index : newer });
+      return true;
+    }
+    if (req.url() === `${url}examples/brand-new.mathmath`) {
+      void req.respond({ status: 200, contentType: 'text/plain', body: sheet });
+      return true;
+    }
+    return false;
+  });
+  check('an example newer than this copy comes from the server', r.name === 'Brand new' && r.href === `${url}?example=brand-new`, r);
+  // And with no server to ask, it says plainly that it may come with a newer version.
+  asked = 0;
+  r = await open('?example=brand-new', (req) => {
+    if (req.url() === `${url}examples/index.json` && asked++ > 0) {
+      void req.abort('internetdisconnected');
+      return true;
+    }
+    return false;
+  });
+  check('offline, one this copy doesn\'t have says it may come with a newer version', r.name === 'Untitled' && r.splash && r.alerts.length === 1 && /may come with a newer version/.test(r.alerts[0]!), r);
 }
 
 // Sharing: a link with a gist opens its worksheet, read from GitHub (stood in for here), and Share makes the link.
@@ -4655,6 +4833,9 @@ if (pdftotext) {
   let online = true;
   // A new version: sw.js with another version, and one file with new content and its new hash.
   let next = false;
+  // The server's examples gain one this copy doesn't have.
+  let extra = false;
+  const EXTRA = { slug: 'brand-new', title: 'Brand new', summary: 'Newer than the copy kept.' };
   const CHANGED = '/licenses/cmu.txt';
   const asked = new Map<string, number>();
   const own = createServer((req, res) => {
@@ -4662,6 +4843,8 @@ if (pdftotext) {
     const at = decodeURIComponent(req.url!.split('?')[0]!);
     asked.set(at, (asked.get(at) ?? 0) + 1);
     const path = join('dist', at === '/' ? 'index.html' : at);
+    if (extra && at === '/examples/index.json') return void res.end(JSON.stringify([...JSON.parse(readFileSync(path, 'utf8')), EXTRA]));
+    if (extra && at === '/examples/brand-new.mathmath') return void res.end(readFileSync('dist/examples/beam.mathmath', 'utf8'));
     if (!existsSync(path) || !statSync(path).isFile()) return void res.writeHead(404).end();
     res.writeHead(200, { 'content-type': mime[extname(path)] ?? 'application/octet-stream', 'content-security-policy': CSP });
     if (next && at === '/sw.js') {
@@ -4680,7 +4863,11 @@ if (pdftotext) {
   page.on('console', (m) => {
     if (m.type() === 'error') problems.push(`offline console: ${m.text().slice(0, 200)}`);
   });
-  page.on('dialog', (d) => void d.accept());
+  const dialogs: string[] = [];
+  page.on('dialog', (d) => {
+    dialogs.push(d.message());
+    void d.accept();
+  });
   await page.evaluateOnNewDocument('globalThis.__name = (f) => f;');
   await page.evaluateOnNewDocument("try { localStorage.setItem('mathmath.splash', 'off') } catch {}");
   await page.goto(ownUrl);
@@ -4688,6 +4875,14 @@ if (pdftotext) {
   const readied = await page.waitForFunction(() => document.querySelector('#toolbar .version')?.textContent?.includes('offline'), { timeout: 120000 }).then(() => true, () => false);
   const label = await page.evaluate(() => document.querySelector('#toolbar .version')?.textContent);
   check('opened once, the app says when it is kept for working offline, the algebra engine too', readied, label);
+  // An example newer than the copy kept: its list doesn't have it, so the server's is asked, past the kept copy.
+  extra = true;
+  await page.goto(`${ownUrl}?example=brand-new`);
+  await page.waitForFunction('!!window.mathmath');
+  const newer = await page.waitForFunction(() => (window as any).mathmath.doc.name === 'Brand new', { timeout: 10000 }).then(() => true, () => false);
+  check('kept for offline, the app still opens an example newer than itself from the server', newer && !!(await page.evaluate(() => navigator.serviceWorker.controller)), await page.evaluate(() => (window as any).mathmath.doc.name));
+  await page.goto(ownUrl);
+  await page.waitForFunction('!!window.mathmath');
   // The network goes. A reload still opens it, and it calculates, numbers and symbols.
   online = false;
   await page.reload();
@@ -4716,6 +4911,19 @@ if (pdftotext) {
   });
   check('with no network, a reload opens the app, and it calculates numbers and symbols, with its examples, notices and fonts',
     away.b === '42' && typeof away.c === 'string' && away.c.includes('3') && !away.c.toLowerCase().includes('engine') && away.example && away.notice && away.font, away);
+  // With no network, that newer example can't be had, and the app says so.
+  dialogs.length = 0;
+  const logged = problems.length;
+  await page.goto(`${ownUrl}?example=brand-new`);
+  await page.waitForFunction('!!window.mathmath', { timeout: 30000 });
+  await sleep(1500);
+  const said = await page.evaluate(() => ({ name: (window as any).mathmath.doc.name, href: location.href }));
+  // The browser logs the request that found no network; that's what's being tested, not a fault.
+  for (let i = problems.length - 1; i >= logged; i--) if (/ERR_EMPTY_RESPONSE/.test(problems[i]!)) problems.splice(i, 1);
+  check('with no network, an example newer than the copy kept says it may come with a newer version', dialogs.length === 1 && /may come with a newer version/.test(dialogs[0]!) && said.name === 'Untitled' && said.href === ownUrl, { dialogs, said });
+  await page.goto(ownUrl);
+  await page.waitForFunction('!!window.mathmath', { timeout: 30000 });
+  await page.evaluate((f) => (window as any).mathmath.load('offline.mathmath', f), saveWorksheet(ws));
   // A new version: only its changed files are fetched, the open page keeps working, and Reload changes to it.
   online = true;
   next = true;

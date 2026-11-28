@@ -28,6 +28,9 @@ export const filter: Example = {
   slug: 'filter',
   title: 'An active low-pass filter',
   summary: 'A Sallen–Key filter from its netlist: node voltages at any frequency, a Bode plot, and the −3 dB point.',
+  featured: true,
+  description: 'A Sallen–Key low-pass stage uses two 10 kΩ resistors, 22 nF and 10 nF capacitors, and an op-amp wired as a follower, rolling off at 40 dB a decade. The circuit is written once as a netlist matrix, a row per part with its nodes and value, and nodeVoltages solves it at DC and, given a frequency, as phasors.\n\n'
+    + 'The gain H(f) is the output node voltage over the 1 V input. A Bode plot shows the gain in dB, through ampToDb, and the phase in degrees from 10 Hz to 100 kHz on a log axis. Formulas give the natural frequency f₀ and Q, and root finds the true −3 dB frequency. With Q near 0.71 the stage is close to a Butterworth response; raising C₁ to 47 nF lifts Q and puts a peak before the roll-off.',
   build(s) {
     s.text('An active low-pass filter. A Sallen–Key stage: two resistors, two capacitors and an op-amp that passes low frequencies and rolls off high ones at 40 dB a decade. We describe the circuit once, as a netlist, and let MathMath solve it at every frequency.');
     s.section('The parts. Standard values from the E12 series.', true);

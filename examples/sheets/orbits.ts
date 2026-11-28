@@ -21,6 +21,9 @@ export const orbits: Example = {
   slug: 'orbits',
   title: 'Orbits, from a satellite to a comet',
   summary: 'Kepler\'s laws: a solve block for the geostationary orbit, then Halley\'s Comet on a polar plot, with Kepler\'s equation solved by root.',
+  featured: true,
+  description: 'Kepler\'s third law links an orbit\'s size to its period. A solve block, with a guess of 30 000 km, Given and Find, finds the radius of an orbit that goes round once a sidereal day, and its height above the equator, about 35 800 km.\n\n'
+    + 'For Halley\'s Comet, a semi-major axis of 17.834 AU and an eccentricity of 0.96714 give its period in years and its closest and farthest distances from the Sun, inside Venus\'s orbit and beyond Neptune\'s. A polar plot draws the ellipse with the orbits of the Earth and Jupiter. Kepler\'s equation, M = ψ − ε·sin ψ, has no formula for ψ, so root solves it at each moment to plot the comet\'s distance over one orbit. A second root finds how long it spends inside 5.2 AU: about two years in every 75.',
   build(s) {
     s.text('Orbits, from a satellite to a comet. Kepler\'s third law ties an orbit\'s size to its period. We use it to find where a satellite must be to hang over one spot on the Earth, then follow Halley\'s Comet around the Sun.');
     s.section('A geostationary orbit goes round once a sidereal day, as the Earth turns. μ is the Earth\'s gravitational parameter, G times its mass.', true);

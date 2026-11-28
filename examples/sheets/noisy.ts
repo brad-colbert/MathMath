@@ -19,6 +19,8 @@ export const noisy: Example = {
   slug: 'noisy',
   title: 'Cleaning up a noisy signal',
   summary: 'Noisy readings smoothed three ways, an echo\'s delay found by correlation, wavelet compression, and a blurred picture.',
+  description: 'A slow wave is sampled 128 times with noise added by a formula, so the numbers come out the same every time. The sheet smooths the readings with medsmooth, ksmooth with Gaussian weights, and supsmooth, Friedman\'s super smoother, plots them against the true wave, and compares each by its root-mean-square error.\n\n'
+    + 'Next, correl lines up a weak, noisy echo against the pulse that made it, and the correlation peaks at the delay, 37 samples. The wavelet transform wave, with iwave, rebuilds the signal from only the 13 largest of its 128 coefficients, and the result sits closer to the wave than the raw readings did. Last, correl2d blurs a white square with a 5 × 5 averaging kernel and finds its left and right edges with a −1, 0, 1 kernel, shown side by side as images.',
   build(s) {
     s.text('Cleaning up a noisy signal. A slow wave measured 128 times with noise on every reading. The noise here is made by formula, sin(1.7·k²), so the sheet gives the same numbers every time.');
     s.section('The readings, and the wave under them.', true);

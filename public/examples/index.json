@@ -2,171 +2,211 @@
   {
     "slug": "tour",
     "title": "A two-minute tour",
-    "summary": "Math as you would write it on paper, with units, plots, solving, matrices and exact answers."
+    "summary": "Math as you would write it on paper, with units, plots, solving, matrices and exact answers.",
+    "description": "Seven short sections cover the basics of live math on paper. Definitions use := and a value appears after =. A car braking from 100 km/h at 7.5 m/s² gives a stopping distance in metres and a time in seconds, and adding the two is flagged as a unit error rather than given a number.\n\nA damped sine, sin(x)·e^(−x/5), is plotted over a range of x, and root finds its zero between 2 and 4, which matches π. A Given … Find solve block solves p² + q² = 25 together with p − q = 1. A 2×2 matrix is inverted and its eigenvalues found with eigenvals. The last part answers in symbols with →: the derivative of x²·sin(x), the integral of x² from 0 to 1, and (u + 1)³ expanded.",
+    "featured": true
   },
   {
     "slug": "projectile",
     "title": "A baseball and the air",
-    "summary": "How far a thrown ball really goes: a differential equation with units, solved and plotted."
+    "summary": "How far a thrown ball really goes: a differential equation with units, solved and plotted.",
+    "description": "A fielder throws a 145 g baseball at 40 m/s, 35° above level ground. The vacuum formula v₀²·sin(2θ)/g gives one range. The sheet then adds air drag that grows with the square of the speed, from a drag coefficient of 0.35, air at 1.2 kg/m³ and the ball's 74 mm diameter.\n\nThe state vector holds position and velocity, each in its own unit, and rkfixed steps the equations of motion over 5 seconds in 500 steps. root and linterp find the time when the height returns to zero and the range at that moment, which is compared with the vacuum range as a ratio. A plot shows both flight paths: with drag the throw falls short, and the ball comes down more steeply than it went up.",
+    "featured": true
   },
   {
     "slug": "filter",
     "title": "An active low-pass filter",
-    "summary": "A Sallen–Key filter from its netlist: node voltages at any frequency, a Bode plot, and the −3 dB point."
+    "summary": "A Sallen–Key filter from its netlist: node voltages at any frequency, a Bode plot, and the −3 dB point.",
+    "description": "A Sallen–Key low-pass stage uses two 10 kΩ resistors, 22 nF and 10 nF capacitors, and an op-amp wired as a follower, rolling off at 40 dB a decade. The circuit is written once as a netlist matrix, a row per part with its nodes and value, and nodeVoltages solves it at DC and, given a frequency, as phasors.\n\nThe gain H(f) is the output node voltage over the 1 V input. A Bode plot shows the gain in dB, through ampToDb, and the phase in degrees from 10 Hz to 100 kHz on a log axis. Formulas give the natural frequency f₀ and Q, and root finds the true −3 dB frequency. With Q near 0.71 the stage is close to a Butterworth response; raising C₁ to 47 nF lifts Q and puts a peak before the roll-off.",
+    "featured": true
   },
   {
     "slug": "matching",
     "title": "Matching an antenna",
-    "summary": "Two parts that match a 25 Ω antenna to a 50 Ω radio, designed by formula and checked on a Smith chart."
+    "summary": "Two parts that match a 25 Ω antenna to a 50 Ω radio, designed by formula and checked on a Smith chart.",
+    "description": "A small 100 MHz antenna measures about 25 − 15j Ω, modelled as a resistor, inductor and capacitor in series, while the radio expects 50 Ω. zToGamma gives its reflection coefficient, and vswr, returnLoss and mismatchLoss show what the mismatch costs.\n\nAn L network fixes it: an inductor in series with the antenna, then a capacitor across the line. Q comes from the ratio of the two resistances, and from it the series reactance, the shunt susceptance and the part values in nH and pF. parallel combines the capacitor with the inductor and antenna to give the input impedance. A Smith chart from 80 to 120 MHz shows the antenna alone and matched, the match passing through the center at 100 MHz, beside a plot of each one's standing-wave ratio."
   },
   {
     "slug": "tolerance",
     "title": "Ten thousand voltage dividers",
-    "summary": "Worst case or Monte Carlo? Random parts, statistics and a histogram for a divider built from 5% resistors."
+    "summary": "Worst case or Monte Carlo? Random parts, statistics and a histogram for a divider built from 5% resistors.",
+    "description": "A sensor needs 1.6 V, made from a 5 V supply by a 10 kΩ and a 4.7 kΩ resistor of 5% tolerance. The worst case puts each part at the edge of its tolerance in the direction that hurts, giving the lowest and highest outputs, about ±7% from nominal.\n\nThe Monte Carlo part draws ten thousand values for each resistor with rnorm, taking the tolerance as three standard deviations, and the vectorize arrow computes the output board by board. mean and stdev summarize the result, and the sheet finds the fraction of boards more than 2% from nominal and the extremes with min and max. A 40-bin histogram is plotted against the normal curve from dnorm with the same mean and standard deviation. Reroll builds a fresh ten thousand."
   },
   {
     "slug": "washer",
     "title": "Measuring a washer in a noisy picture",
-    "summary": "Image processing on a picture made by formula: noise, dead pixels, a median filter, edges, and an area measured to within a few pixels."
+    "summary": "Image processing on a picture made by formula: noise, dead pixels, a median filter, edges, and an area measured to within a few pixels.",
+    "description": "An inspection camera must check the area of a washer with outer radius 45 pixels and a hole of radius 20, in a 160 × 160 picture of a table lit more on the right. The picture is a matrix made by formula, then spoiled with normal noise of 12 gray levels and 3% of pixels stuck at black or white, drawn with qnorm and rnd.\n\ngaussianBlur and a 3×3 medianFilter each clean a copy. Thresholding at 160 gray and counting white pixels measures the area in the raw, blurred and median-filtered pictures, each compared with the true area π·(r_o² − r_i²). The median filter removes the stuck pixels and keeps the edges where they were, so its count is the closest. sobelEdges and a threshold then draw the outline, and ditherFloydSteinberg shows the cleaned picture in black and white."
   },
   {
     "slug": "earth",
     "title": "How cloudy is the Earth?",
-    "summary": "A color photograph read from a web address, split into channels and hue, and sorted pixel by pixel into cloud, ocean and land."
+    "summary": "A color photograph read from a web address, split into channels and hue, and sorted pixel by pixel into cloud, ocean and land.",
+    "description": "The Apollo 17 photograph of the whole Earth, \"The Blue Marble\" from 7 December 1972, is read into a matrix by readImage from its web address, built with concat. imageChannels splits it into red, green and blue, and rgbToHsv gives hue, saturation and value.\n\nTests applied pixel by pixel make masks: the disc where value is at least 40, cloud where value is above 185 and saturation below 60, ocean where blue exceeds red by 15 or more, and land as what is left. Each mask's share of the disc comes out, about a third of it cloud, and the sheet explains why that is below the two thirds satellites find over a year. joinChannels then paints a cloud, ocean and land map, levels stretches the saturation, and a third picture swaps red and blue."
   },
   {
     "slug": "beam",
     "title": "How much does a bookshelf sag?",
-    "summary": "Beam bending with units: the sag of a loaded shelf, plotted for two thicknesses, and the thickness root finds to keep it straight."
+    "summary": "Beam bending with units: the sag of a loaded shelf, plotted for two thicknesses, and the thickness root finds to keep it straight.",
+    "description": "A pine shelf 250 mm deep rests on brackets 900 mm apart and carries 50 kg of books spread along it. The sheet works out the board's second moment of area from its width and thickness, then uses the deflection formula for an evenly loaded, simply supported span to plot the sag along the shelf for a 19 mm and a 25 mm board.\n\nIt compares the sag in the middle with the common limit of 1/360 of the span, uses root to find the thickness that just meets that limit, and checks the bending stress against the strength of pine, about 40 MPa. Stiffness, not strength, turns out to decide the thickness. Every quantity carries its unit, so the answers come out in millimetres and megapascals with no conversion by hand.",
+    "featured": true
   },
   {
     "slug": "wall",
     "title": "Heat loss through a wall",
-    "summary": "Layers in series, temperatures through the wall in °C, and how much insulation pays: vectors, sums and units."
+    "summary": "Layers in series, temperatures through the wall in °C, and how much insulation pays: vectors, sums and units.",
+    "description": "A house wall of plasterboard, mineral wool, plywood and brick keeps a room at 20 °C on a −5 °C day. Thicknesses and conductivities are vectors, and the vectorize arrow divides them element by element into thermal resistances. With the still-air films on each face, sum gives the total in series, then the U-value and the heat lost through 30 m² of wall in watts.\n\nThe same heat flow crosses every layer, so the temperature at each interface follows from the resistances before it, and a plot in °C shows nearly all the drop across the wool. The last part prices a heating season of 3000 kelvin-days at 12 cents a kilowatt-hour and plots the yearly cost against wool thickness up to 300 mm. The first few centimeters save the most; past about 150 mm each extra one buys little."
   },
   {
     "slug": "orbits",
     "title": "Orbits, from a satellite to a comet",
-    "summary": "Kepler's laws: a solve block for the geostationary orbit, then Halley's Comet on a polar plot, with Kepler's equation solved by root."
+    "summary": "Kepler's laws: a solve block for the geostationary orbit, then Halley's Comet on a polar plot, with Kepler's equation solved by root.",
+    "description": "Kepler's third law links an orbit's size to its period. A solve block, with a guess of 30 000 km, Given and Find, finds the radius of an orbit that goes round once a sidereal day, and its height above the equator, about 35 800 km.\n\nFor Halley's Comet, a semi-major axis of 17.834 AU and an eccentricity of 0.96714 give its period in years and its closest and farthest distances from the Sun, inside Venus's orbit and beyond Neptune's. A polar plot draws the ellipse with the orbits of the Earth and Jupiter. Kepler's equation, M = ψ − ε·sin ψ, has no formula for ψ, so root solves it at each moment to plot the comet's distance over one orbit. A second root finds how long it spends inside 5.2 AU: about two years in every 75.",
+    "featured": true
   },
   {
     "slug": "spectrum",
     "title": "Finding a hum in the noise",
-    "summary": "An FFT picks two tones out of a signal buried in noise, then a filter in the frequency domain and ifft bring the clean signal back."
+    "summary": "An FFT picks two tones out of a signal buried in noise, then a filter in the frequency domain and ifft bring the clean signal back.",
+    "description": "One second of a sensor signal, 1024 samples, holds two tones, 0.5 at 50 Hz and 0.3 at 120 Hz, under normal noise from rnorm with a standard deviation of 0.8. Plotted against time it looks like static.\n\nfft gives N/2 + 1 complex values, one hertz apart up to half the sample rate, and scaling the magnitudes by 2/√N turns them into amplitudes. The spectrum shows two spikes clear of the noise floor, read off at 50 and 120 Hz as close to 0.5 and 0.3. Keeping only the frequencies whose amplitude exceeds 0.15, zeroing the rest and applying ifft gives a cleaned signal, plotted over the true tones. The standard deviation of each signal from the truth shows the error falling more than tenfold."
   },
   {
     "slug": "laplace",
     "title": "Exact answers: calculus and Laplace",
-    "summary": "Symbolic derivatives, integrals, limits and series, then a spring and damper solved exactly with the Laplace transform and checked numerically."
+    "summary": "Symbolic derivatives, integrals, limits and series, then a spring and damper solved exactly with the Laplace transform and checked numerically.",
+    "description": "Symbolic evaluation with → takes the derivative of e^(−t)·sin(2t), its integral from 0 to infinity, the limit of (1 − cos x)/x² at 0, and a Taylor series of sin(x)/x. Keywords factor a cubic and solve v² = u² + 2·a·d for the distance d.\n\nThe second half models a 1 kg mass on a 5 N/m spring with a 2 N·s/m damper, pushed by a steady 5 N from rest, so x″ + 2x′ + 5x = 5. Its Laplace transform X(s) is split by parfrac, and invlaplace turns it into x(t). The final value theorem shows it settling at 1. rkfixed solves the same equation numerically, and the plot runs the exact curve through the numerical steps. root on the derivative finds the time of peak overshoot, and the largest gap between the two answers is computed."
   },
   {
     "slug": "phasors",
     "title": "Phasors and power factor",
-    "summary": "A motor as a complex impedance: its current as a phasor, a capacitor to correct its power factor, and RLC ringing."
+    "summary": "A motor as a complex impedance: its current as a phasor, a capacitor to correct its power factor, and RLC ringing.",
+    "description": "A motor on a 120 V, 60 Hz supply is modelled as 8 Ω in series with 25 mH. The sheet writes its impedance as R + iωL, shows it both as resistance plus reactance and as magnitude∠angle, and divides the voltage by it to get the current as a phasor that lags the voltage. The complex power |I|²·Z splits into real power in watts and reactive power, and the power factor is the cosine of the impedance angle.\n\nIt then sizes the capacitor that cancels all the reactive power, recomputes the supply current with it across the motor, and plots one cycle of both currents. A last section switches 10 V onto a series RLC circuit. The roots of L·s² + R·s + 1/C = 0 come out complex, giving the decay rate and the ringing frequency, and a plot shows the current ringing down."
   },
   {
     "slug": "cooling",
     "title": "Fitting a cooling curve",
-    "summary": "Coffee readings fitted with a line, an exponential and a model of our own, and when it will be cool enough to drink."
+    "summary": "Coffee readings fitted with a line, an exponential and a model of our own, and when it will be cool enough to drink.",
+    "description": "Sixteen thermometer readings from a cup of coffee, taken every two minutes for half an hour, are fitted three ways. A straight line from line has a stderr of nearly 4 °C, and its misses follow a pattern that shows the data bends. expfit fits a·e^(b·x) + c, whose constant is the room temperature and whose −1/b is the time constant, and leaves less than a tenth of the line's error.\n\ngenfit then fits Newton's law of cooling written with the room temperature, starting temperature and time constant as its parameters, so they read off directly. Plots compare the fits inside the data and over the next 90 minutes, where a quadratic from regress turns and heats the coffee up again. root finds when the coffee falls to 60 °C, about ten and a half minutes in."
   },
   {
     "slug": "hardware",
     "title": "Ordering by the box",
-    "summary": "A parts table of strings and numbers: looking parts up, rounding up to whole boxes, and writing the order as text."
+    "summary": "A parts table of strings and numbers: looking parts up, rounding up to whole boxes, and writing the order as text.",
+    "description": "Bolts and washers for a garden shed come from a catalogue that sells them only in whole boxes. The catalogue is one matrix holding part codes as strings beside box sizes and box prices. vlookup pulls a part's box size and price by its code, and match finds where a code sits in the table.\n\nFor each part the drawings call for, Ceil rounds the count up to whole boxes, and a sum gives the cost, with 8.25% sales tax rounded to the cent by Round. concat and num2str write each line of the order as text. Finally search, substr and str2num read a bolt's diameter and length out of a code such as M10x100, and the sheet checks that the bolt passes through two 38 mm timbers, two washers and a nut with 12 mm to spare."
   },
   {
     "slug": "drum",
     "title": "A drumhead and Bessel functions",
-    "summary": "A drumhead's modes from the zeros of Bessel functions, and Γ giving the volume of a ball in n dimensions."
+    "summary": "A drumhead's modes from the zeros of Bessel functions, and Γ giving the volume of a ball in n dimensions.",
+    "description": "Unlike a string, a round drumhead has overtones that are not whole multiples of its lowest note, because its modes are set by the zeros of Bessel functions. The sheet plots J0, J1 and J2, then takes a 30 cm head with a tension of 2000 N/m and 0.25 kg/m² of membrane to get the wave speed. root finds zeros of J0 and J1 in given intervals, which set the frequencies of modes (0, 1), (1, 1) and (0, 2). The overtones land at 1.59 and 2.30 times the fundamental, and a plot shows each mode's shape across a diameter.\n\nA second part uses the gamma function Γ for the volume of a ball of radius 1 in n dimensions. It checks Γ(5) and Γ(1/2)², plots the volume for n from 0 to 20, and uses root on its derivative to find the peak at 5.26 dimensions."
   },
   {
     "slug": "skin",
     "title": "The skin effect in a wire",
-    "summary": "Alternating current crowds to the surface of a copper bar: Bessel functions of a complex argument give its spread and the resistance it costs."
+    "summary": "Alternating current crowds to the surface of a copper bar: Bessel functions of a complex argument give its spread and the resistance it costs.",
+    "description": "Alternating current crowds toward the outside of a conductor, so a thick bar carries it like a hollow tube. For a copper bar 10 mm across, the sheet computes the skin depth δ at 60 Hz and 10 kHz from the conductivity and μ0. It then writes the current density at radius r as a ratio of J0 of a complex argument, with wavenumber (1 − i)/δ, and plots it across the bar at 60 Hz, 1 kHz and 10 kHz.\n\nThe internal impedance per metre comes from J0 and J1 of the same complex argument. Its real part, compared with the DC resistance, is a quarter of a percent higher at 60 Hz, 45% higher at 1 kHz and four times as large at 10 kHz, approaching a/(2δ) + ¼. A log-log plot over five decades of frequency shows the ratio flat at 1, then rising as √f."
   },
   {
     "slug": "mortgage",
     "title": "A mortgage, month by month",
-    "summary": "A 30-year loan: its payment, where each payment goes, what paying a little extra saves, and whether solar panels pay their way."
+    "summary": "A 30-year loan: its payment, where each payment goes, what paying a little extra saves, and whether solar panels pay their way.",
+    "description": "The loan is 320 000 at 6.5% a year, repaid monthly over 30 years. pmt gives the monthly payment, and cumint shows that the total interest is more than the loan itself. ipmt and ppmt split each payment into interest and principal, and cumprn tracks the balance. Plots show interest and principal crossing after about 19 and a half years, and what is still owed month by month.\n\nnper shows that paying 200 more a month ends the loan nearly seven years sooner and saves more than 100 000 in interest. A 15-year loan at 5.75% is compared, with rate recovering the rate from the payment. Last, solar panels costing 14 000 and saving 1400 a year, rising 3% a year for 20 years, are judged with irr and npv: they return about 10.6% a year and are worth some 5500 more than paying down the loan."
   },
   {
     "slug": "shapes",
     "title": "Shapes in three dimensions",
-    "summary": "A torus, a helix and a sphere from CreateMesh and CreateSpace, coordinates converted between systems, and points spaced on a log scale."
+    "summary": "A torus, a helix and a sphere from CreateMesh and CreateSpace, coordinates converted between systems, and points spaced on a log scale.",
+    "description": "A surface in space is a function of two parameters that returns a point, and CreateMesh samples it on a grid for a 3D plot. The sheet builds a torus with radii 3 and 1 on a 36 by 18 grid, then a helix of three turns from CreateSpace, drawn as a space curve colored by height. A third plot makes a lumpy sphere: CreateMesh gets a radius that varies with the two angles, plus a mapping function that turns each point into x, y and z with sph2xyz.\n\nIt also converts single points between coordinate systems with xy2pol and xyz2sph, and back with sph2xyz, with angles in radians. Last, logspace spaces five frequencies evenly in their logarithm from 10 Hz to 100 kHz, units included, and logpts spaces points evenly within a decade, giving 1, 4 and 7."
   },
   {
     "slug": "noisy",
     "title": "Cleaning up a noisy signal",
-    "summary": "Noisy readings smoothed three ways, an echo's delay found by correlation, wavelet compression, and a blurred picture."
+    "summary": "Noisy readings smoothed three ways, an echo's delay found by correlation, wavelet compression, and a blurred picture.",
+    "description": "A slow wave is sampled 128 times with noise added by a formula, so the numbers come out the same every time. The sheet smooths the readings with medsmooth, ksmooth with Gaussian weights, and supsmooth, Friedman's super smoother, plots them against the true wave, and compares each by its root-mean-square error.\n\nNext, correl lines up a weak, noisy echo against the pulse that made it, and the correlation peaks at the delay, 37 samples. The wavelet transform wave, with iwave, rebuilds the signal from only the 13 largest of its 128 coefficients, and the result sits closer to the wave than the raw readings did. Last, correl2d blurs a white square with a 5 × 5 averaging kernel and finds its left and right edges with a −1, 0, 1 kernel, shown side by side as images."
   },
   {
     "slug": "stairs",
     "title": "A staircase in feet and inches",
-    "summary": "Laying out a stair from a builder's tape: risers and treads in feet, inches and fractions, the stringer's angle in degrees and minutes, and the time to cut it."
+    "summary": "Laying out a stair from a builder's tape: risers and treads in feet, inches and fractions, the stringer's angle in degrees and minutes, and the time to cut it.",
+    "description": "The rise from floor to floor is taped at 9' 6-1/4\", and the building code allows risers up to 7-3/4\". FIF reads those lengths as a builder writes them and shows results in feet, inches and fractions. ceil gives fifteen risers of 7-37/60\" each, and the sheet checks that they add back up to the rise.\n\nWith 10\" treads, it works out the total run, the length of the stringer and its slope, which DMS shows in degrees, minutes and seconds as 39° 13′. It checks the rule of thumb that a riser plus a tread should be about 17-1/2\". Last, hhmmss adds up the time to cut three stringers at 25 minutes each and fit each tread at 6-1/2 minutes, which comes to 2 hours 46 minutes."
   },
   {
     "slug": "sway",
     "title": "How a building sways",
-    "summary": "A three-storey frame's natural frequencies and mode shapes, from its stiffness and mass matrices with genvals and genvecs, and its stiffness checked with svd2."
+    "summary": "A three-storey frame's natural frequencies and mode shapes, from its stiffness and mass matrices with genvals and genvecs, and its stiffness checked with svd2.",
+    "description": "A three-storey frame is modelled as three floor masses joined by storey stiffnesses: 12 000, 12 000 and 8000 kg, and 30 000, 25 000 and 20 000 kN/m from the ground up. The sheet assembles the stiffness and mass matrices and solves K·x = ω²·M·x, a generalized eigenvalue problem, with genvals. The natural frequencies come out at about 13, 9.5 and 3.7 Hz.\n\ngenvecs gives the mode shapes, scaled so the largest movement is ±1. In the slowest mode all three floors move the same way, the roof most. The sheet checks that mode by dividing K·x by M·x floor by floor, which gives ω² on every floor. svd2 then gives the singular values of K, and the ratio of the largest to the smallest matches cond2(K)."
   },
   {
     "slug": "hues",
     "title": "Colour and sound, by the numbers",
-    "summary": "A picture built from numbers, its hues turned with the hue, lightness and saturation model, and a chime written as a WAV file, as Mathcad writes them."
+    "summary": "A picture built from numbers, its hues turned with the hue, lightness and saturation model, and a chime written as a WAV file, as Mathcad writes them.",
+    "description": "A 32 × 32 picture is built from three matrices, red rising to the right, green rising downward and blue fixed at 120, and packed into one image with joinChannels. rgbToHls converts it to hue, lightness and saturation, with hue in degrees. imageChannels takes out each channel, mod turns every hue by 120°, and hlsToRgb converts back. Images show the original, the turned picture and the lightness, which does not change, and WRITE_HLS offers the result as a picture file.\n\nThe second part makes a one-second chime from two notes a major third apart, at 523 and 659 Hz, dying away exponentially at 8000 samples a second. It is scaled to about 11 600 at its peak to fit 16-bit samples, plotted, and written with WRITEWAV as a WAV file to play."
   },
   {
     "slug": "shooting",
     "title": "A circuit, a beam and a reaction",
-    "summary": "Three kinds of differential equation: a driven RLC circuit with statespace, a loaded beam whose far end is fixed, by shooting with sbval, and a stiff reaction whose Jacobian comes from Jacob."
+    "summary": "Three kinds of differential equation: a driven RLC circuit with statespace, a loaded beam whose far end is fixed, by shooting with sbval, and a stiff reaction whose Jacobian comes from Jacob.",
+    "description": "The sheet solves three differential equations, each with a solver that suits it. A series RLC circuit switched onto 10 V is written as a linear state-space system, x′ = A·x + B·u, and solved with statespace. The plot shows the current ringing at about 5 Hz, 1/(2π√(LC)), and dying away while the capacitor charges to 10 V.\n\nA 4 m beam on two supports under a uniform load has two boundary conditions at each end. sbval finds the missing starting slope and third derivative by shooting, Rkadapt solves along the span, and the deflection at the middle is checked against 5·w·L⁴/384. Last, Robertson's stiff three-chemical reaction is solved with Stiffb, its Jacobian supplied by Jacob rather than worked out by hand."
   },
   {
     "slug": "heat",
     "title": "Heat in a rod and a plate",
-    "summary": "Partial differential equations: a rod cooling from its ends, solved as written with Pdesolve, and a plate heated along one edge, by relaxation."
+    "summary": "Partial differential equations: a rod cooling from its ends, solved as written with Pdesolve, and a plate heated along one edge, by relaxation.",
+    "description": "A metal rod 1 m long starts hot in the middle, 100·sin(πx)⁴ °C, with its ends held at 0 °C in ice water. The heat equation u_t = α·u_xx is typed between Given and Pdesolve as written, with its starting and end conditions, and the sheet plots the temperature along the rod at 0, 2, 6 and 20 seconds. The middle's fall from 6 s to 20 s matches the slowest sine shape dying as e^(−απ²t).\n\nA square plate with one edge at 100 °C and three at 0 °C is then solved at rest. Laplace's equation on a 17 × 17 grid, each point the average of its four neighbours, goes to relax with an over-relaxation factor of 1 − π²/(2n²). Surface and contour plots show the heat reaching in, and the centre settles at 25 °C, as symmetry says it must.",
+    "featured": true
   },
   {
     "slug": "fringes",
     "title": "Fringes, an overshoot and a diode",
-    "summary": "Integrals with names: light bending round an edge with the Fresnel integrals, the Gibbs overshoot with the sine integral, and a diode's current, exactly, with Lambert's W."
+    "summary": "Integrals with names: light bending round an edge with the Fresnel integrals, the Gibbs overshoot with the sine integral, and a diode's current, exactly, with Lambert's W.",
+    "description": "Green light of 500 nm passes the edge of a razor blade and falls on a screen 1 m beyond. The brightness is built from FresnelC and FresnelS and plotted across the edge, beside the Cornu spiral: a quarter at the edge of the geometric shadow, and a first bright fringe about 0.6 mm out, 37% brighter than with no blade.\n\nA square wave summed from 25 odd harmonics shows the Gibbs overshoot. Its peak at x = π/(2N) is compared with (2/π)·Si(π), and the integral of sin(t)/t is also worked symbolically: the overshoot stays near 9% of the jump. A diode in series with 100 Ω across 5 V gets its current exactly from LambertW, and the resistor and diode voltages add back up to 5 V as a check."
   },
   {
     "slug": "trials",
     "title": "Repeatable trials, stopping rules and tracing",
-    "summary": "Seed to repeat a random experiment exactly, until to stop a recurrence at a limit, and trace to follow a program step by step."
+    "summary": "Seed to repeat a random experiment exactly, until to stop a recurrence at a limit, and trace to follow a program step by step.",
+    "description": "Two thousand random darts, drawn with runif over a unit square, estimate π from the share that lands inside the quarter circle, and a scatter plot shows where they fall. Seed(42) fixes the draws, so seeding again and drawing a second set gives the same estimate to the last digit.\n\nA cup of coffee at 90 °C loses 8% of its difference from a 20 °C room each minute. until cuts the recurrence off at the first minute below 60 °C, so rows(T) says how long the wait is. Newton's method for √2 is written as a program with a for loop, and trace prints a line at each of its five steps, showing the correct digits roughly doubling every time."
   },
   {
     "slug": "terrain",
     "title": "Hills in color",
-    "summary": "Colour maps for surface and contour plots: a landscape in a map of its own, made with SaveColormap, and the same heights in viridis."
+    "summary": "Colour maps for surface and contour plots: a landscape in a map of its own, made with SaveColormap, and the same heights in viridis.",
+    "description": "A landscape of two hills and a hollow, made from three exponential bumps, is sampled on a 41 × 41 grid with matrix. A six-row table of red, green and blue values, running from deep water through green lowland and brown hills to white peaks, becomes a named colour map with SaveColormap.\n\nA surface plot uses this atlas map, and a contour plot of the same heights uses viridis, whose steps look evenly spaced and stay distinct for colour-blind readers and in gray print. LoadColormap reads the map back as a matrix, and submatrix drops the water rows to save a second map called land. The built-in maps ramp, gray, spectrum and heat can be tried on either plot from the Format menu."
   },
   {
     "slug": "polyhedra",
     "title": "Uniform polyhedra",
-    "summary": "The 80 uniform polyhedra and their duals, drawn with Polyhedron: a snub, a star, a dual, and any of them by number."
+    "summary": "The 80 uniform polyhedra and their duals, drawn with Polyhedron: a snub, a star, a dual, and any of them by number.",
+    "description": "Every uniform polyhedron has regular faces and identical vertices. There are 80: the five Platonic solids, the thirteen Archimedean ones, prisms, antiprisms and 57 stars whose faces cross. PolyLookup gives one's name, dual and Wythoff symbol from its number, and Polyhedron draws it in a surface plot that turns when dragged.\n\nThe sheet draws the snub dodecahedron, its triangles and pentagons in different colours, then its dual, the pentagonal hexecontahedron. It explains how a Wythoff symbol builds a solid from a spherical triangle with angles π/p, π/q and π/r, and draws 3|2 5/2, the great stellated dodecahedron, and number 80, the great dirhombicosidodecahedron, whose 60 squares pass through the centre. A last plot draws any of them from a number n, made into a string with concat and num2str."
   },
   {
     "slug": "fields",
     "title": "Fields of arrows",
-    "summary": "Vector field plots: a whirlpool from a complex matrix, a pendulum's phase portrait, the gradient of a hill, and arrows in space."
+    "summary": "Vector field plots: a whirlpool from a complex matrix, a pendulum's phase portrait, the gradient of a hill, and arrows in space.",
+    "description": "Each vector field plot draws an arrow at every point, scaled so the longest reaches the next point. The first is a whirlpool given as a 15 × 15 matrix of complex numbers, real part across and imaginary part up, with the water spiralling in to the middle.\n\nA pendulum's phase portrait comes from a function of θ and ω returning (ω, −sin θ), its arrows coloured by length: they circle round the bottom and part near the top, at θ = ±π. The gradient of a hill with two bumps, written ∇h, sits beside a contour plot of h and crosses its level lines at right angles. Last, 64 points on a sphere carry arrows pointing straight out, given as six arrays in a 3D plot that can be turned."
   },
   {
     "slug": "neighbourhoods",
     "title": "Fitting by neighbourhoods",
-    "summary": "loess: a curve through noisy readings at two spans, and a surface through scattered points in two variables."
+    "summary": "loess: a curve through noisy readings at two spans, and a surface through scattered points in two variables.",
+    "description": "Sixty noisy readings of sin(x) + 0.1·x are fitted with loess, which fits a quadratic to each neighbourhood of points, the nearest counting most, and blends the pieces into one curve. Two spans are compared: 0.25 follows the curve closely, while 0.75 smooths more and cuts the corners. interp reads each fit at the data points, and one plot sets both against the readings and the true curve.\n\nThe residual standard error, stored near the end of the vector loess returns, estimates the noise, which is about 0.21 in size. A second part fits a surface to 60 scattered points in two variables, with heights from sin(u)·cos(v) plus noise, passed to loess as the columns of a matrix. Surface and contour plots of the fit show the hill and hollow it recovers."
   },
   {
     "slug": "charges",
     "title": "Fields from a potential",
-    "summary": "Vector calculus with ∇: the field of two charges as −∇V, its divergence and curl, a spinning body, and the wave equation in partial derivatives."
+    "summary": "Vector calculus with ∇: the field of two charges as −∇V, its divergence and curl, a spinning body, and the wave equation in partial derivatives.",
+    "description": "Two point charges, +1 and −1, sit at (−1, 0, 0) and (1, 0, 0). Their potential V is the sum of q/r, and the field E = −∇V is evaluated at points and drawn as direction arrows in the plane z = 0, beside a contour plot of V. At (0.3, 0.4, 0.2) the divergence, curl and Laplacian come out zero to numerical accuracy, and with → the Laplacian of 1/r is worked exactly.\n\nA body spinning at angular velocity ω moves at ω × (x, y, z), whose curl is 2ω and divergence zero. A planar whirl like water round a drain has no curl away from its centre, shown with simplify. The last part checks that sin(x − ct) satisfies the wave equation using ∂²/∂t² and ∂²/∂x², and takes a mixed partial derivative."
   },
   {
     "slug": "summit",
     "title": "The way up a hill",
-    "summary": "A surface with its gradient arrows lying on it, the path of steepest ascent, the summit marked, its contours below, and all of it seen from above."
+    "summary": "A surface with its gradient arrows lying on it, the path of steepest ascent, the summit marked, its contours below, and all of it seen from above.",
+    "description": "A walker in fog climbs a hill with two rounded peaks by always going the steepest way up. The sheet defines the hill h(x, y), takes its gradient with ∇, and builds arrows on a 9 × 9 grid that lie on the surface. rkfixed follows the gradient, divided by its length plus a little, in 320 steps from a low corner, and Maximize finds the summit from the same start, so the end of the walk can be checked against it.\n\nOne 3D surface plot holds the hill, the arrows, the orange path and the red summit, with contour lines on the floor, and the hill hides what is behind it as it turns. A contour plot of the same four layers shows them from above, where the path crosses each level line at right angles."
   },
   {
     "slug": "extremes",
     "title": "Floods, signals and winds",
-    "summary": "Distributions for real questions: a hundred-year flood from Gumbel, a radar threshold from Rayleigh and Rice, wind from von Mises, gas speeds from Maxwell, and a triangular estimate."
+    "summary": "Distributions for real questions: a hundred-year flood from Gumbel, a radar threshold from Rayleigh and Rice, wind from von Mises, gas speeds from Maxwell, and a triangular estimate.",
+    "description": "Each distribution has d, p, q and r functions: density, cumulative chance, inverse and random draws. Sixty years of river peaks drawn with rgumbel give the Gumbel location and scale by the method of moments. qgumbel then finds the hundred-year flood level, and pgumbel the chance of topping 7 m in one year or in the next 30.\n\nA radar threshold is set with qrayleigh so noise crosses it once in a thousand looks, and price, the Rice distribution’s cumulative chance, gives how often an echo of amplitude 4 crosses it, about two times in three. A polar plot of dvonmises shows wind direction, and pvonmises the chance it falls within 30° of the usual. pmaxwell gives the share of nitrogen molecules faster than 1 km/s at 300 K, and ptri and qtri turn a 3, 5 and 10 day task estimate into odds."
   }
 ]

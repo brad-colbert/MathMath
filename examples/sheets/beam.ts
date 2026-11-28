@@ -19,6 +19,9 @@ export const beam: Example = {
   slug: 'beam',
   title: 'How much does a bookshelf sag?',
   summary: 'Beam bending with units: the sag of a loaded shelf, plotted for two thicknesses, and the thickness root finds to keep it straight.',
+  featured: true,
+  description: 'A pine shelf 250 mm deep rests on brackets 900 mm apart and carries 50 kg of books spread along it. The sheet works out the board\'s second moment of area from its width and thickness, then uses the deflection formula for an evenly loaded, simply supported span to plot the sag along the shelf for a 19 mm and a 25 mm board.\n\n'
+    + 'It compares the sag in the middle with the common limit of 1/360 of the span, uses root to find the thickness that just meets that limit, and checks the bending stress against the strength of pine, about 40 MPa. Stiffness, not strength, turns out to decide the thickness. Every quantity carries its unit, so the answers come out in millimetres and megapascals with no conversion by hand.',
   build(s) {
     s.text('How much does a bookshelf sag? A pine shelf rests on two brackets 900 mm apart and holds 50 kg of books. Beam theory gives the sag along it; we check it against a common limit and find how thick the board should be.');
     s.section('The shelf. E is the stiffness of pine along the grain, and the books are a load spread evenly along the span.', true);

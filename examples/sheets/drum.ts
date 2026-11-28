@@ -19,6 +19,8 @@ export const drum: Example = {
   slug: 'drum',
   title: 'A drumhead and Bessel functions',
   summary: 'A drumhead\'s modes from the zeros of Bessel functions, and Γ giving the volume of a ball in n dimensions.',
+  description: 'Unlike a string, a round drumhead has overtones that are not whole multiples of its lowest note, because its modes are set by the zeros of Bessel functions. The sheet plots J0, J1 and J2, then takes a 30 cm head with a tension of 2000 N/m and 0.25 kg/m² of membrane to get the wave speed. root finds zeros of J0 and J1 in given intervals, which set the frequencies of modes (0, 1), (1, 1) and (0, 2). The overtones land at 1.59 and 2.30 times the fundamental, and a plot shows each mode\'s shape across a diameter.\n\n'
+    + 'A second part uses the gamma function Γ for the volume of a ball of radius 1 in n dimensions. It checks Γ(5) and Γ(1/2)², plots the volume for n from 0 to 20, and uses root on its derivative to find the peak at 5.26 dimensions.',
   build(s) {
     s.text('A drumhead and Bessel functions. A string vibrates at whole multiples of its lowest frequency, which is why it sounds a clear note. A round drumhead does not: its modes are set by the zeros of Bessel functions, and those aren\'t evenly spaced.');
     s.section('Bessel functions of the first kind: J0, and Jn(n, x) for J1 and J2. Each wobbles like a cosine whose swing dies away as 1/√x; J0 is 1 at the centre, and the others start at 0.', true);

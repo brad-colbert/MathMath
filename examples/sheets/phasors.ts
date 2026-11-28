@@ -19,6 +19,8 @@ export const phasors: Example = {
   slug: 'phasors',
   title: 'Phasors and power factor',
   summary: 'A motor as a complex impedance: its current as a phasor, a capacitor to correct its power factor, and RLC ringing.',
+  description: 'A motor on a 120 V, 60 Hz supply is modelled as 8 Ω in series with 25 mH. The sheet writes its impedance as R + iωL, shows it both as resistance plus reactance and as magnitude∠angle, and divides the voltage by it to get the current as a phasor that lags the voltage. The complex power |I|²·Z splits into real power in watts and reactive power, and the power factor is the cosine of the impedance angle.\n\n'
+    + 'It then sizes the capacitor that cancels all the reactive power, recomputes the supply current with it across the motor, and plots one cycle of both currents. A last section switches 10 V onto a series RLC circuit. The roots of L·s² + R·s + 1/C = 0 come out complex, giving the decay rate and the ringing frequency, and a plot shows the current ringing down.',
   build(s) {
     s.text('Phasors and power factor. At one frequency a circuit is just complex arithmetic: a resistor is a real number of ohms, a coil or a capacitor an imaginary one, and a sine wave a complex number whose size is its amplitude and whose angle is its phase. Type a number followed by i for an imaginary one, as 3i; 3j works too, as electrical engineers write it.');
     s.section('A motor on a 120 V, 60 Hz supply, modelled as a resistance in series with an inductance.', true);
