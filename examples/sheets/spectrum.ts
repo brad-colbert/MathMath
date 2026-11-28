@@ -19,6 +19,8 @@ export const spectrum: Example = {
   slug: 'spectrum',
   title: 'Finding a hum in the noise',
   summary: 'An FFT picks two tones out of a signal buried in noise, then a filter in the frequency domain and ifft bring the clean signal back.',
+  description: 'One second of a sensor signal, 1024 samples, holds two tones, 0.5 at 50 Hz and 0.3 at 120 Hz, under normal noise from rnorm with a standard deviation of 0.8. Plotted against time it looks like static.\n\n'
+    + 'fft gives N/2 + 1 complex values, one hertz apart up to half the sample rate, and scaling the magnitudes by 2/√N turns them into amplitudes. The spectrum shows two spikes clear of the noise floor, read off at 50 and 120 Hz as close to 0.5 and 0.3. Keeping only the frequencies whose amplitude exceeds 0.15, zeroing the rest and applying ifft gives a cleaned signal, plotted over the true tones. The standard deviation of each signal from the truth shows the error falling more than tenfold.',
   build(s) {
     s.text('Finding a hum in the noise. A sensor\'s signal carries mains hum and a vibration, but random noise twice their size hides them. In the time domain it looks like static; the Fourier transform shows what is there.');
     s.section('The signal. 1024 samples at 1024 per second: one second. Two tones, 0.5 at 50 Hz and 0.3 at 120 Hz, and normal noise with a standard deviation of 0.8.', true);

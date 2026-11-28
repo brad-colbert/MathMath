@@ -21,6 +21,8 @@ export const trials: Example = {
   slug: 'trials',
   title: 'Repeatable trials, stopping rules and tracing',
   summary: 'Seed to repeat a random experiment exactly, until to stop a recurrence at a limit, and trace to follow a program step by step.',
+  description: 'Two thousand random darts, drawn with runif over a unit square, estimate π from the share that lands inside the quarter circle, and a scatter plot shows where they fall. Seed(42) fixes the draws, so seeding again and drawing a second set gives the same estimate to the last digit.\n\n'
+    + 'A cup of coffee at 90 °C loses 8% of its difference from a 20 °C room each minute. until cuts the recurrence off at the first minute below 60 °C, so rows(T) says how long the wait is. Newton\'s method for √2 is written as a program with a for loop, and trace prints a line at each of its five steps, showing the correct digits roughly doubling every time.',
   build(s) {
     s.text('Three tools for working with steps and chance: a random experiment you can repeat, a sequence that stops itself, and a program that reports as it runs.');
     s.section('Estimating π by throwing darts. Points scattered evenly over a unit square land inside the quarter circle x² + y² < 1 with probability π/4, so 4 × the fraction inside estimates π. Seed fixes where the draws start, so the same seed gives the same darts, and the same estimate, again.', true);

@@ -19,6 +19,8 @@ export const terrain: Example = {
   slug: 'terrain',
   title: 'Hills in color',
   summary: 'Colour maps for surface and contour plots: a landscape in a map of its own, made with SaveColormap, and the same heights in viridis.',
+  description: 'A landscape of two hills and a hollow, made from three exponential bumps, is sampled on a 41 × 41 grid with matrix. A six-row table of red, green and blue values, running from deep water through green lowland and brown hills to white peaks, becomes a named colour map with SaveColormap.\n\n'
+    + 'A surface plot uses this atlas map, and a contour plot of the same heights uses viridis, whose steps look evenly spaced and stay distinct for colour-blind readers and in gray print. LoadColormap reads the map back as a matrix, and submatrix drops the water rows to save a second map called land. The built-in maps ramp, gray, spectrum and heat can be tried on either plot from the Format menu.',
   build(s) {
     s.text('A surface or contour plot colors its heights by a colour map. MathMath has a few of its own, chosen with Format → Color map…, and a worksheet can make more.');
     s.section('A landscape: two hills and a hollow, as a function of x and y, sampled on a 41 × 41 grid.', true);

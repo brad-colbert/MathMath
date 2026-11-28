@@ -23,7 +23,14 @@ export interface ExampleInfo {
   slug: string;
   title: string;
   summary: string;
+  /** A paragraph or two on the problem and what the sheet shows; paragraphs are separated by a blank line. */
+  description?: string;
+  /** Shown as a card on the splash. */
+  featured?: true;
 }
+
+/** What an example is called in an address, as ?example=<slug>: lower-case letters, digits and hyphens. */
+export const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&${({ '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot' } as Record<string, string>)[c]};`);
 
@@ -92,6 +99,27 @@ export class ExamplesDialog {
 
   get isOpen(): boolean {
     return !this.el.hidden;
+  }
+
+  /**
+   * An example by its name, for an address that names one. The list this copy came with is asked first, then the
+   * server's own list, which may be newer: a copy kept for working offline can be older than a link to it.
+   * Null when neither has it, and 'unreachable' when this copy's hasn't and the server's can't be had.
+   */
+  async find(slug: string): Promise<{ example: ExampleInfo; newer: boolean } | null | 'unreachable'> {
+    if (!SLUG.test(slug)) return null;
+    const here = await this.index().catch(() => [] as ExampleInfo[]);
+    const known = here.find((x) => x.slug === slug);
+    if (known) return { example: known, newer: false };
+    try {
+      // Straight from the server: the copy kept for offline use is the list above.
+      const r = await fetch(`${base()}index.json`, { cache: 'no-store' });
+      if (!r.ok) return 'unreachable';
+      const there = ((await r.json()) as ExampleInfo[]).find((x) => x.slug === slug);
+      return there ? { example: there, newer: true } : null;
+    } catch {
+      return 'unreachable';
+    }
   }
 
   /** The list of examples, fetched once. */

@@ -23,6 +23,9 @@ export const projectile: Example = {
   slug: 'projectile',
   title: 'A baseball and the air',
   summary: 'How far a thrown ball really goes: a differential equation with units, solved and plotted.',
+  featured: true,
+  description: 'A fielder throws a 145 g baseball at 40 m/s, 35° above level ground. The vacuum formula v₀²·sin(2θ)/g gives one range. The sheet then adds air drag that grows with the square of the speed, from a drag coefficient of 0.35, air at 1.2 kg/m³ and the ball\'s 74 mm diameter.\n\n'
+    + 'The state vector holds position and velocity, each in its own unit, and rkfixed steps the equations of motion over 5 seconds in 500 steps. root and linterp find the time when the height returns to zero and the range at that moment, which is compared with the vacuum range as a ratio. A plot shows both flight paths: with drag the throw falls short, and the ball comes down more steeply than it went up.',
   build(s) {
     s.text('A baseball and the air. A fielder throws a baseball at 40 m/s, 35° above level ground. How far does it go? The textbook answer leaves out the air; here we solve the motion with drag too, and compare.');
     s.section('The ball and the air. Drag grows with the square of the speed: F = ½·ρ·Cd·A·v².', true);

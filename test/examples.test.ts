@@ -25,7 +25,9 @@ const dir = new URL('../public/examples/', import.meta.url);
 test('the example files are current: run npm run examples after changing one', () => {
   for (const b of built) expect(readFileSync(new URL(`${b.slug}.mathmath`, dir), 'utf8'), b.slug).toBe(b.text);
   const index = JSON.parse(readFileSync(new URL('index.json', dir), 'utf8')) as unknown;
-  expect(index).toEqual(built.map(({ slug, title, summary }) => ({ slug, title, summary })));
+  expect(index).toEqual(built.map(({ slug, title, summary, description, featured }) => ({ slug, title, summary, description, ...(featured ? { featured } : {}) })));
+  // The splash has room for six, two by two.
+  expect(built.filter((b) => b.featured).length).toBe(6);
 });
 
 test('every example has a distinct slug, a title and a summary', () => {
@@ -34,6 +36,20 @@ test('every example has a distinct slug, a title and a summary', () => {
     expect(b.slug).toMatch(/^[a-z0-9-]+$/);
     expect(b.title.length).toBeGreaterThan(3);
     expect(b.summary).toMatch(/\.$/);
+  }
+});
+
+test('every example has a description of its own: a paragraph or two of real words, not the summary again', () => {
+  for (const b of built) {
+    const paragraphs = b.description.split('\n\n');
+    const words = b.description.split(/\s+/).length;
+    expect(paragraphs.length, b.slug).toBeGreaterThanOrEqual(1);
+    expect(paragraphs.length, b.slug).toBeLessThanOrEqual(2);
+    for (const p of paragraphs) expect(p, b.slug).toMatch(/^\S[\s\S]*[.)]$/);
+    expect(words, b.slug).toBeGreaterThanOrEqual(60);
+    expect(words, b.slug).toBeLessThanOrEqual(180);
+    expect(b.description.includes(b.summary), b.slug).toBe(false);
+    expect(b.description, b.slug).not.toMatch(/[<>]|\*\*|\bMathcad\b/);
   }
 });
 

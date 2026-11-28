@@ -19,6 +19,9 @@ export const tour: Example = {
   slug: 'tour',
   title: 'A two-minute tour',
   summary: 'Math as you would write it on paper, with units, plots, solving, matrices and exact answers.',
+  featured: true,
+  description: 'Seven short sections cover the basics of live math on paper. Definitions use := and a value appears after =. A car braking from 100 km/h at 7.5 m/s² gives a stopping distance in metres and a time in seconds, and adding the two is flagged as a unit error rather than given a number.\n\n'
+    + 'A damped sine, sin(x)·e^(−x/5), is plotted over a range of x, and root finds its zero between 2 and 4, which matches π. A Given … Find solve block solves p² + q² = 25 together with p − q = 1. A 2×2 matrix is inverted and its eigenvalues found with eigenvals. The last part answers in symbols with →: the derivative of x²·sin(x), the integral of x² from 0 to 1, and (u + 1)³ expanded.',
   symbolic: true,
   build(s) {
     s.text('A two-minute tour of MathMath. Every result on this page is live: change a number and everything below it follows.');

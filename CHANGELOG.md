@@ -8,6 +8,42 @@ patch version is fixes only. Each release is a git tag, `v` plus the version.
 The `.mathmath` file format has its own version number, stored in each file. It changes only when the format
 does, and those changes are noted here.
 
+## [0.69.0] - 2026-11-28
+
+Examples open from their address, the page says what MathMath is before any script runs, and a worksheet can be
+drawn as static HTML for a page about it.
+
+### Added
+
+- An address opens an example: `?example=beam` opens the shelf example, with no clicking through the gallery, and
+  the address keeps its name while it's open, so reloading or passing the address on opens it again. Older links
+  written `#example=beam` work too and are rewritten. A name that isn't an example opens MathMath as usual and
+  says so. A copy kept for working offline that's older than the example fetches it from the server, or takes a
+  newer version already downloaded; with no network, it says the example may come with a newer version.
+- The page says what MathMath is before any script runs. The build writes the splash into the page itself, with
+  its featured examples as links, so a browser with scripts off, or anything reading the page, finds the same words. The app
+  takes that splash over when it starts; it's hidden before it's drawn when it's turned off or an address opens
+  something, so it never shows for a moment first.
+- The splash shows six featured examples as small cards, two by two, each a link with its summary, and a link to
+  all the examples, which opens the gallery. Clicking a card opens that example in place. `?examples` opens the
+  gallery too. It still fits a 1366 × 768 screen, with room for a hosted copy's own words: the card is a little
+  wider, the name's equation sits beside the title, and the credits for the software MathMath builds on fold under
+  Third-party notices, below the copyright and license, which stay in view.
+- Each example has a description: a paragraph or two on the problem and what the sheet shows, listed with its
+  title and summary in the examples' `index.json`.
+- A worksheet can be drawn as static HTML in Node, for a page about it: its text, its math with the answers
+  worked out, and X-Y, polar and Smith plots as SVG. It says what it left out: exact answers, pictures, 3D,
+  contour and vector field plots, and anything that reads a file. The README describes it.
+- A hosted copy can add a paragraph or two of its own to the splash (`home` in `site.json`, an HTML file
+  checked strictly), a row of links to its own pages (`links`), shown at every width, and send the splash's link to
+  all the examples to a page of its own (`examples`).
+
+### Changed
+
+- Tab moves through all of the splash's links and buttons, and Enter on a link follows it rather than closing
+  the splash.
+- The site hook's notes describe its bar in general terms.
+
 ## [0.68.0] - 2026-11-27
 
 A sheet wider than a page prints the pages to its right, and built-in array functions under the vectorize arrow
@@ -1225,11 +1261,11 @@ Probability distributions and statistics as in the reference, Reroll for new ran
 
 ## [0.31.0] - 2026-11-08
 
-A hook for hosting a copy of MathMath with its own additions, such as ads, without changing the app.
+A hook for hosting a copy of MathMath with its own additions without changing the app.
 
 ### Added
 
-- A way to host a copy of MathMath with its own additions, such as ads, without changing the app. A build with
+- A way to host a copy of MathMath with its own additions without changing the app. A build with
   `MATHMATH_SITE` set to a folder holding `site.json` adds that site's extra security-policy sources, loads
   its script, and links About to the source code. The script can fill a bar at the left of the desk, clear of the
   paper and of Help, that otherwise stays hidden and never prints. Builds without it are unchanged. The README describes `site.json`.

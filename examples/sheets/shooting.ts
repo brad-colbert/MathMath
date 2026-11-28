@@ -19,6 +19,8 @@ export const shooting: Example = {
   slug: 'shooting',
   title: 'A circuit, a beam and a reaction',
   summary: 'Three kinds of differential equation: a driven RLC circuit with statespace, a loaded beam whose far end is fixed, by shooting with sbval, and a stiff reaction whose Jacobian comes from Jacob.',
+  description: 'The sheet solves three differential equations, each with a solver that suits it. A series RLC circuit switched onto 10 V is written as a linear state-space system, x′ = A·x + B·u, and solved with statespace. The plot shows the current ringing at about 5 Hz, 1/(2π√(LC)), and dying away while the capacitor charges to 10 V.\n\n'
+    + 'A 4 m beam on two supports under a uniform load has two boundary conditions at each end. sbval finds the missing starting slope and third derivative by shooting, Rkadapt solves along the span, and the deflection at the middle is checked against 5·w·L⁴/384. Last, Robertson\'s stiff three-chemical reaction is solved with Stiffb, its Jacobian supplied by Jacob rather than worked out by hand.',
   build(s) {
     s.text('A circuit, a beam and a reaction: three kinds of differential equation, and the solvers that suit them.');
     s.section('A series RLC circuit switched onto 10 V at t = 0, its states the charge q and current i: q′ = i and i′ = (V − R·i − q/C)/L. That is linear, x′ = A·x + B·u, so statespace takes it as it is, with A, B and the input u as functions of time (in seconds, ohms, henries and farads, without units, as statespace takes them).', true);

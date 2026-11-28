@@ -19,6 +19,8 @@ export const fringes: Example = {
   slug: 'fringes',
   title: 'Fringes, an overshoot and a diode',
   summary: 'Integrals with names: light bending round an edge with the Fresnel integrals, the Gibbs overshoot with the sine integral, and a diode\'s current, exactly, with Lambert\'s W.',
+  description: 'Green light of 500 nm passes the edge of a razor blade and falls on a screen 1 m beyond. The brightness is built from FresnelC and FresnelS and plotted across the edge, beside the Cornu spiral: a quarter at the edge of the geometric shadow, and a first bright fringe about 0.6 mm out, 37% brighter than with no blade.\n\n'
+    + 'A square wave summed from 25 odd harmonics shows the Gibbs overshoot. Its peak at x = π/(2N) is compared with (2/π)·Si(π), and the integral of sin(t)/t is also worked symbolically: the overshoot stays near 9% of the jump. A diode in series with 100 Ω across 5 V gets its current exactly from LambertW, and the resistor and diode voltages add back up to 5 V as a check.',
   symbolic: true,
   build(s) {
     s.text('Some integrals and equations come up so often that their answers have names. Three of them, each answering a question that has no answer in elementary functions.');

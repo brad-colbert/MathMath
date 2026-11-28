@@ -19,6 +19,8 @@ export const summit: Example = {
   slug: 'summit',
   title: 'The way up a hill',
   summary: 'A surface with its gradient arrows lying on it, the path of steepest ascent, the summit marked, its contours below, and all of it seen from above.',
+  description: 'A walker in fog climbs a hill with two rounded peaks by always going the steepest way up. The sheet defines the hill h(x, y), takes its gradient with ∇, and builds arrows on a 9 × 9 grid that lie on the surface. rkfixed follows the gradient, divided by its length plus a little, in 320 steps from a low corner, and Maximize finds the summit from the same start, so the end of the walk can be checked against it.\n\n'
+    + 'One 3D surface plot holds the hill, the arrows, the orange path and the red summit, with contour lines on the floor, and the hill hides what is behind it as it turns. A contour plot of the same four layers shows them from above, where the path crosses each level line at right angles.',
   build(s) {
     s.heading('The way up a hill');
     s.text('A walker in fog can only feel the slope underfoot, so goes uphill the steepest way at every step. Where does that lead, and how does it look on the hill? A surface plot draws several things at once, in one box: the hill, arrows, a path and a point.');

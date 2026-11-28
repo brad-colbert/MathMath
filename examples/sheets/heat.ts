@@ -19,6 +19,9 @@ export const heat: Example = {
   slug: 'heat',
   title: 'Heat in a rod and a plate',
   summary: 'Partial differential equations: a rod cooling from its ends, solved as written with Pdesolve, and a plate heated along one edge, by relaxation.',
+  featured: true,
+  description: 'A metal rod 1 m long starts hot in the middle, 100·sin(πx)⁴ °C, with its ends held at 0 °C in ice water. The heat equation u_t = α·u_xx is typed between Given and Pdesolve as written, with its starting and end conditions, and the sheet plots the temperature along the rod at 0, 2, 6 and 20 seconds. The middle\'s fall from 6 s to 20 s matches the slowest sine shape dying as e^(−απ²t).\n\n'
+    + 'A square plate with one edge at 100 °C and three at 0 °C is then solved at rest. Laplace\'s equation on a 17 × 17 grid, each point the average of its four neighbours, goes to relax with an over-relaxation factor of 1 − π²/(2n²). Surface and contour plots show the heat reaching in, and the centre settles at 25 °C, as symmetry says it must.',
   build(s) {
     s.text('Heat in a rod and a plate: two partial differential equations, one changing in time and one at rest.');
     s.section('A metal rod 1 m long, hot in the middle, its ends held at 0 °C in ice water. Its temperature u(x, t) obeys the heat equation, u_t = α·u_xx, with α its thermal diffusivity. Typed between Given and Pdesolve, as written: the subscripts are typed after a . so they read as literal subscripts.', true);

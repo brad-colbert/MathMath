@@ -25,6 +25,8 @@ export const hardware: Example = {
   slug: 'hardware',
   title: 'Ordering by the box',
   summary: 'A parts table of strings and numbers: looking parts up, rounding up to whole boxes, and writing the order as text.',
+  description: 'Bolts and washers for a garden shed come from a catalogue that sells them only in whole boxes. The catalogue is one matrix holding part codes as strings beside box sizes and box prices. vlookup pulls a part\'s box size and price by its code, and match finds where a code sits in the table.\n\n'
+    + 'For each part the drawings call for, Ceil rounds the count up to whole boxes, and a sum gives the cost, with 8.25% sales tax rounded to the cent by Round. concat and num2str write each line of the order as text. Finally search, substr and str2num read a bolt\'s diameter and length out of a code such as M10x100, and the sheet checks that the bolt passes through two 38 mm timbers, two washers and a nut with 12 mm to spare.',
   build(s) {
     s.text('Ordering by the box. The bolts and washers for a garden shed, bought from a catalogue that sells them only in boxes. Strings sit in worksheets beside numbers: type " in math to start one, and " again to end it.');
     s.section('The catalogue: each row a part code, how many come in a box, and the price of a box in dollars.', true);

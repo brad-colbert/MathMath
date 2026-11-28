@@ -19,6 +19,8 @@ export const neighbourhoods: Example = {
   slug: 'neighbourhoods',
   title: 'Fitting by neighbourhoods',
   summary: 'loess: a curve through noisy readings at two spans, and a surface through scattered points in two variables.',
+  description: 'Sixty noisy readings of sin(x) + 0.1·x are fitted with loess, which fits a quadratic to each neighbourhood of points, the nearest counting most, and blends the pieces into one curve. Two spans are compared: 0.25 follows the curve closely, while 0.75 smooths more and cuts the corners. interp reads each fit at the data points, and one plot sets both against the readings and the true curve.\n\n'
+    + 'The residual standard error, stored near the end of the vector loess returns, estimates the noise, which is about 0.21 in size. A second part fits a surface to 60 scattered points in two variables, with heights from sin(u)·cos(v) plus noise, passed to loess as the columns of a matrix. Surface and contour plots of the fit show the hill and hollow it recovers.',
   build(s) {
     s.text('Fitting by neighbourhoods. When no one formula suits the data, loess fits a quadratic to each neighbourhood of it, the nearest points counting most, and blends the pieces into a smooth curve. The noise here is made by formula, so the sheet gives the same numbers every time.');
     s.section('Sixty readings of a slow curve, with noise on each.', true);

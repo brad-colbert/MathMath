@@ -15,7 +15,9 @@
 
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
+import { convertLatexToMarkup } from 'mathlive/ssr';
 import { writeServiceWorker } from './src/build/offline.js';
+import { galleryOf, writeHome } from './src/build/home.js';
 import { SITE_SCRIPT_TAG, mergeCsp, readSite, writeSiteFiles } from './src/build/site.js';
 
 /** Shown in the app, so a deployed build says which version it is. */
@@ -55,6 +57,16 @@ export default defineConfig({
   // The built app is served with the policy as a header, as a deployment would, so workers get it too.
   preview: { headers: { 'Content-Security-Policy': PAGE_CSP } },
   plugins: [{
+    // What MathMath is, in the page as served, before any script (src/build/home.ts). In development too.
+    name: 'home',
+    transformIndexHtml: {
+      order: 'pre',
+      handler: (html, ctx) => writeHome(html, {
+        version: VERSION, base: ctx.server?.config.base ?? base, site, convert: convertLatexToMarkup,
+        examples: galleryOf(new URL('./public/examples/index.json', import.meta.url)),
+      }),
+    },
+  }, {
     name: 'content-security-policy',
     apply: 'build',
     transformIndexHtml: (html) => html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="${PAGE_CSP}">`),

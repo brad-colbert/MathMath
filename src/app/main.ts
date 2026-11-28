@@ -41,7 +41,7 @@ import { type Content, type NumberFormat, PAPERS, type Paper as PaperSize, type 
 import { SHEET_MIME, isSheetName } from '../engine/files.js';
 import { isCmpFile } from '../engine/colormaps.js';
 import { Doc } from './document.js';
-import { startOffline } from './offline.js';
+import { startOffline, takeWaitingUpdate } from './offline.js';
 import { type BlockKind, type TextBlock, textBlocksOf } from '../model/richtext.js';
 import { TEXT_COLORS, clearFormat, setColor, setKind, toggle, toggleList } from '../ui/richedit.js';
 import type { Command } from 'prosemirror-state';
@@ -253,14 +253,22 @@ const showShared = (owner: string | null, page: string | null): void => {
   }
   sharedBar.hidden = false;
 };
-/** Another worksheet replaced the shared one: the bar goes, and so does the gist in the address. */
+/**
+ * What the address says is open: ?gist=<id> for a shared worksheet, ?example=<slug> for an example, so reloading or
+ * passing the address on opens it again. Null for neither, as for any other worksheet.
+ */
+const showInAddress = (key: 'gist' | 'example' | null, value = ''): void => {
+  const url = new URL(location.href);
+  const before = url.search;
+  url.searchParams.delete('gist');
+  url.searchParams.delete('example');
+  if (key) url.searchParams.set(key, value);
+  if (url.search !== before) history.replaceState(history.state, '', url);
+};
+/** Another worksheet replaced the shared one or the example: the bar goes, and so does its name in the address. */
 const leaveShared = (): void => {
   sharedBar.hidden = true;
-  const url = new URL(location.href);
-  if (url.searchParams.has('gist')) {
-    url.searchParams.delete('gist');
-    history.replaceState(history.state, '', url);
-  }
+  showInAddress(null);
 };
 
 const redraw = doc.onChange;
@@ -330,17 +338,20 @@ const fresh = (): void => {
   leaveShared();
 };
 
-/** Opens an example in place of the worksheet, as Open would. */
-const openExample = async (example: ExampleInfo): Promise<void> => {
+/** Opens an example in place of the worksheet, as Open would. False when it couldn't be. */
+const openExample = async (example: ExampleInfo): Promise<boolean> => {
   paper.commitAll();
-  if (doc.dirty && !window.confirm('Discard unsaved changes?')) return;
+  if (doc.dirty && !window.confirm('Discard unsaved changes?')) return false;
   try {
     const text = await fetchExample(example.slug);
     forgetFile();
     doc.replace(readAny(`${example.slug}.mathmath`, text), example.title);
     leaveShared();
+    showInAddress('example', example.slug);
+    return true;
   } catch (err) {
     fail(err);
+    return false;
   }
 };
 
@@ -356,9 +367,7 @@ const openShared = async (id: string): Promise<void> => {
     doc.replace(ws, shared.file.replace(/\.mathmath$/i, ''));
     doc.onProblem('');
     showShared(shared.owner, shared.page);
-    const url = new URL(location.href);
-    url.searchParams.set('gist', id);
-    history.replaceState(history.state, '', url);
+    showInAddress('gist', id);
   } catch (err) {
     doc.onProblem('');
     fail(err);
@@ -372,6 +381,26 @@ share.worksheet = () => {
 share.onOpen = (id) => void openShared(id);
 const examples = new ExamplesDialog();
 examples.onPick = (example) => void openExample(example);
+/**
+ * Opens an example named in an address. One this copy doesn't have may be newer than it: a newer version already
+ * waiting is taken, or else the example comes from the server. Anything else opens the app as usual.
+ */
+const openNamedExample = async (slug: string): Promise<void> => {
+  const found = await examples.find(slug);
+  if (found === 'unreachable') {
+    showInAddress(null);
+    splash.atLaunch();
+    window.alert(`This copy of MathMath has no example named “${slug}”. It may come with a newer version: connect to the internet and reload to get it.`);
+  } else if (found === null) {
+    showInAddress(null);
+    splash.atLaunch();
+    doc.onProblem(`There's no example named “${slug}”.`);
+  } else if (!(found.newer && (await takeWaitingUpdate())) && !(await openExample(found.example))) {
+    // It couldn't be opened, and the alert said why: the app as usual, then.
+    showInAddress(null);
+    splash.atLaunch();
+  }
+};
 const showExamples = (): void => {
   if (splash.isOpen) splash.close();
   examples.open();
@@ -1056,11 +1085,32 @@ window.mathmath = { doc, paper, load: (name: string, text: string) => doc.replac
 // What MathMath is, when it opens, unless the viewer has turned that off.
 const splash = new Splash(__APP_VERSION__, __SOURCE_URL__);
 splash.onExamples = showExamples;
-// A link to a shared worksheet opens it rather than the splash.
-const launchGist = new URLSearchParams(location.search).get('gist');
-if (launchGist === null) splash.atLaunch();
-else {
+splash.onExample = (slug) => void openNamedExample(slug);
+// A link to a shared worksheet or to an example opens it rather than the splash. Older links name an example after
+// a #: the address is rewritten at once, before anything else reads it, as ?example=.
+const launch = new URL(location.href);
+const hashed = /^#example=([^&#]*)$/.exec(launch.hash)?.[1];
+if (hashed !== undefined) {
+  launch.hash = '';
+  if (!launch.searchParams.has('example')) launch.searchParams.set('example', (() => {
+    try {
+      return decodeURIComponent(hashed);
+    } catch {
+      return hashed;
+    }
+  })());
+  history.replaceState(history.state, '', launch);
+}
+const launchGist = launch.searchParams.get('gist');
+const launchExample = launch.searchParams.get('example');
+if (launchGist !== null) {
   const id = gistId(launchGist);
   if (id) void openShared(id);
   else window.alert('That link doesn\'t name a gist: its address may have been cut short.');
-}
+} else if (launchExample !== null) void openNamedExample(launchExample);
+else if (launch.searchParams.has('examples')) {
+  // ?examples, as the splash's link to them all is written for a page with no script: the gallery.
+  launch.searchParams.delete('examples');
+  history.replaceState(history.state, '', launch);
+  examples.open();
+} else splash.atLaunch();

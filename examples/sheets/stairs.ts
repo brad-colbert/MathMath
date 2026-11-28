@@ -19,6 +19,8 @@ export const stairs: Example = {
   slug: 'stairs',
   title: 'A staircase in feet and inches',
   summary: 'Laying out a stair from a builder\'s tape: risers and treads in feet, inches and fractions, the stringer\'s angle in degrees and minutes, and the time to cut it.',
+  description: 'The rise from floor to floor is taped at 9\' 6-1/4", and the building code allows risers up to 7-3/4". FIF reads those lengths as a builder writes them and shows results in feet, inches and fractions. ceil gives fifteen risers of 7-37/60" each, and the sheet checks that they add back up to the rise.\n\n'
+    + 'With 10" treads, it works out the total run, the length of the stringer and its slope, which DMS shows in degrees, minutes and seconds as 39° 13′. It checks the rule of thumb that a riser plus a tread should be about 17-1/2". Last, hhmmss adds up the time to cut three stringers at 25 minutes each and fit each tread at 6-1/2 minutes, which comes to 2 hours 46 minutes.',
   build(s) {
     s.text('A staircase in feet and inches. FIF reads a length as a builder writes it, and FIF in a result\'s unit placeholder shows a length that way, to the nearest fraction of an inch. DMS and hhmmss do the same for angles and times.');
     s.section('The floor-to-floor rise, taped at 9\' 6-1/4", and the tallest riser the code allows, 7-3/4".', true);

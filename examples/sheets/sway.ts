@@ -19,6 +19,8 @@ export const sway: Example = {
   slug: 'sway',
   title: 'How a building sways',
   summary: 'A three-storey frame\'s natural frequencies and mode shapes, from its stiffness and mass matrices with genvals and genvecs, and its stiffness checked with svd2.',
+  description: 'A three-storey frame is modelled as three floor masses joined by storey stiffnesses: 12 000, 12 000 and 8000 kg, and 30 000, 25 000 and 20 000 kN/m from the ground up. The sheet assembles the stiffness and mass matrices and solves K·x = ω²·M·x, a generalized eigenvalue problem, with genvals. The natural frequencies come out at about 13, 9.5 and 3.7 Hz.\n\n'
+    + 'genvecs gives the mode shapes, scaled so the largest movement is ±1. In the slowest mode all three floors move the same way, the roof most. The sheet checks that mode by dividing K·x by M·x floor by floor, which gives ω² on every floor. svd2 then gives the singular values of K, and the ratio of the largest to the smallest matches cond2(K).',
   build(s) {
     s.text('How a building sways. A three-storey frame is three floors, each a mass, joined by columns that act as springs. Its free vibration is K·x = ω²·M·x, a generalized eigenvalue problem: genvals gives the ω², and genvecs the shapes the frame sways in.');
     s.section('The floors\' masses and the storeys\' stiffnesses, from the ground up. The top floor is a lighter roof.', true);

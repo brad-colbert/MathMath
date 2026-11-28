@@ -22,6 +22,8 @@ export const charges: Example = {
   slug: 'charges',
   title: 'Fields from a potential',
   summary: 'Vector calculus with ∇: the field of two charges as −∇V, its divergence and curl, a spinning body, and the wave equation in partial derivatives.',
+  description: 'Two point charges, +1 and −1, sit at (−1, 0, 0) and (1, 0, 0). Their potential V is the sum of q/r, and the field E = −∇V is evaluated at points and drawn as direction arrows in the plane z = 0, beside a contour plot of V. At (0.3, 0.4, 0.2) the divergence, curl and Laplacian come out zero to numerical accuracy, and with → the Laplacian of 1/r is worked exactly.\n\n'
+    + 'A body spinning at angular velocity ω moves at ω × (x, y, z), whose curl is 2ω and divergence zero. A planar whirl like water round a drain has no curl away from its centre, shown with simplify. The last part checks that sin(x − ct) satisfies the wave equation using ∂²/∂t² and ∂²/∂x², and takes a mixed partial derivative.',
   symbolic: true,
   build(s) {
     s.text('∇ goes before a function and its arguments, and differentiates in each argument in turn, or before an expression with its variables written below it: ∇f(x, y, z) is the gradient, ∇·F the divergence, ∇×F the curl and ∇²f the Laplacian. They are in the ∇ menu on the toolbar, with ∂/∂x and the hats of î, ĵ and k̂.');

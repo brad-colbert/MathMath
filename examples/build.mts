@@ -16,7 +16,7 @@
 /**
  * Writes the example worksheets the app's gallery opens, into public/examples: one .mathmath for each sheet in
  * examples/sheets, and index.json listing them. Run `npm run examples` after changing one; a test checks the
- * written files are current.
+ * written files are current. index.json gives each one's title, summary and description.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { buildAll } from './index.js';
@@ -25,5 +25,5 @@ const out = new URL('../public/examples/', import.meta.url);
 mkdirSync(out, { recursive: true });
 const built = buildAll();
 for (const b of built) writeFileSync(new URL(`${b.slug}.mathmath`, out), b.text);
-writeFileSync(new URL('index.json', out), `${JSON.stringify(built.map(({ slug, title, summary }) => ({ slug, title, summary })), null, 2)}\n`);
+writeFileSync(new URL('index.json', out), `${JSON.stringify(built.map(({ slug, title, summary, description, featured }) => ({ slug, title, summary, description, ...(featured ? { featured } : {}) })), null, 2)}\n`);
 console.log(`${built.length} examples`);

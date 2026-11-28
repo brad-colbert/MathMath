@@ -30,6 +30,8 @@ export const earth: Example = {
   slug: 'earth',
   title: 'How cloudy is the Earth?',
   summary: 'A color photograph read from a web address, split into channels and hue, and sorted pixel by pixel into cloud, ocean and land.',
+  description: 'The Apollo 17 photograph of the whole Earth, "The Blue Marble" from 7 December 1972, is read into a matrix by readImage from its web address, built with concat. imageChannels splits it into red, green and blue, and rgbToHsv gives hue, saturation and value.\n\n'
+    + 'Tests applied pixel by pixel make masks: the disc where value is at least 40, cloud where value is above 185 and saturation below 60, ocean where blue exceeds red by 15 or more, and land as what is left. Each mask\'s share of the disc comes out, about a third of it cloud, and the sheet explains why that is below the two thirds satellites find over a year. joinChannels then paints a cloud, ocean and land map, levels stretches the saturation, and a third picture swaps red and blue.',
   build(s) {
     s.attach(BLUE_MARBLE, new URL('../assets/blue-marble-330.jpg', import.meta.url), 'image/jpeg');
     s.text('How cloudy is the Earth? On 7 December 1972 the crew of Apollo 17 photographed the whole Earth, lit from behind them: "The Blue Marble". NASA\'s photographs are in the public domain. Here MathMath reads the picture from the web and sorts its pixels into cloud, ocean and land.');
