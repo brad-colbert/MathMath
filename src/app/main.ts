@@ -548,6 +548,7 @@ const booleanList = document.createElement('div');
 booleanMenu.append(booleanSummary, booleanList);
 toolbar.appendChild(booleanMenu);
 const booleanItems: [string, string, string][] = [
+  ['Equal to  =', 'Ctrl+=: an equality, as in if(x = 1, …), where a plain = would show the value', '='],
   ['Less than or equal  ≤', 'Ctrl+9 where the browser allows it', '\\le '],
   ['Greater than or equal  ≥', 'Ctrl+0', '\\ge '],
   ['Not equal  ≠', 'Ctrl+3 where the browser allows it', '\\ne '],

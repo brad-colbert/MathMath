@@ -36,7 +36,8 @@ export function isEditable(c: Content): boolean {
 
 export function regionLatex(c: Content): string {
   switch (c.k) {
-    case 'define': return `${target(c.target)}${c.global ? GLOBAL : DEFINE}${tex(c.value)}`;
+    // A definition that shows its value ends in =, as typed, so deleting the = stops showing it.
+    case 'define': return `${target(c.target)}${c.global ? GLOBAL : DEFINE}${tex(c.value)}${c.shown ? '=' : ''}`;
     case 'eval': return `${tex(c.expr)}=`;
     case 'show': return tex(c.expr);
     case 'sym': {
@@ -126,11 +127,13 @@ export function readRegion(latex: string, previous?: Content): Content {
       const t: Target = exprToTarget(readTex(clean.slice(0, at)));
       const right = clean.slice(at + marker.length);
       if (ARROW_AT_END.test(right)) return readSym(right, t, global);
-      const value: Expr = readTex(right);
-      // A display unit and a shown result belong to the region, not its math, so editing keeps them.
+      // An = after the value shows it, as x := 2/3 = shows 0.667.
+      const shown = /=\s*$/.test(right);
+      const value: Expr = readTex(right.replace(/=\s*$/, ''));
+      // A display unit belongs to the region, not its math, so editing keeps it.
       const kept = previous?.k === 'define' ? previous : null;
       const format = kept?.format ? { format: kept.format } : {};
-      return { k: 'define', target: t, value, global, stored: null, unit: kept?.unit ?? null, shown: kept?.shown ?? false, ...format };
+      return { k: 'define', target: t, value, global, stored: null, unit: kept?.unit ?? null, shown, ...format };
     }
   }
   if (ARROW_AT_END.test(clean)) return readSym(clean, null, false);

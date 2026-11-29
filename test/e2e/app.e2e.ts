@@ -181,6 +181,40 @@ function check(name: string, ok: boolean, detail: unknown = ''): void {
   await page.close();
 }
 
+// = shows the value of the whole expression wherever the caret is, so it goes at the end; := defines the whole of it.
+{
+  const page = await fresh();
+  const L = { press: 'ArrowLeft' };
+  const H = { press: 'Home' };
+  await type(page, 72, 72, '2/3=');
+  await type(page, 72, 108, 'sqrt(16=');
+  await type(page, 72, 144, '2+3', L, '=');
+  await type(page, 72, 180, 'w:2/3=');
+  await type(page, 72, 216, 'speed', L, L, ':4');
+  await type(page, 72, 252, '5+3', H, ':v');
+  await type(page, 72, 288, 'u5+3', L, L, L, ':');
+  await type(page, 72, 324, 'v+speed+u=');
+  await type(page, 72, 360, 'if(1=1,7,8)=');
+  await type(page, 72, 396, 'if(2', { press: 'Equal', ctrl: true }, '3,7,8', R, '=');
+  await type(page, 72, 432, 'strlen(concat("a=b","cdefgh"))=');
+  await clickAt(page, 72, 468);
+  await keys(page, 'q^2+1');
+  await page.evaluate(() => (window as any).mathmath.paper.mathEditor.keyword('substitute', true));
+  await keys(page, 'q=3');
+  await page.keyboard.press('Escape');
+  await sleep(50);
+  const ws = await model(page);
+  const kinds = ws.regions.map((r: any) => r.content.k);
+  const text = (await shown(page)).join(' | ').replace(/\s/g, '');
+  check('= typed in a denominator, f(x\'s brackets or mid-expression shows the value of all of it',
+    JSON.stringify(kinds.slice(0, 3)) === '["eval","eval","eval"]' && text.includes('=0.667') && text.includes('=4') && text.includes('2+3=5'), { kinds, text });
+  check('= after a definition shows the value defined', kinds[3] === 'define' && ws.regions[3].content.shown === true && text.split('0.667').length === 3, { kinds, text });
+  check(': mid-name defines the name; at the start makes ■ := the math; after a name in front makes it the name', JSON.stringify(kinds.slice(4, 8)) === '["define","define","define","eval"]' && text.includes('=20'), { kinds, text });
+  check('= in if\'s condition, or Ctrl+=, is an equality where the caret is', text.includes('=7') && text.includes('=8') && kinds.every((k: string) => k !== 'draft'), { kinds, text });
+  check('= in a string, or in a symbolic keyword\'s argument, stays where it\'s typed', text.includes('=9') && kinds[11] === 'sym' && text.includes('→10'), { kinds, text });
+  await page.close();
+}
+
 // Ctrl+G turns the letter before the caret Greek, or back, as in Mathcad.
 {
   const page = await fresh();
@@ -2673,11 +2707,23 @@ if (pdftotext) {
   await action('⏎');
   await sleep(300);
   for (const t of ['x', '=']) await key(t);
+  await action('⏎');
+  await sleep(300);
+  // The keypad's = and := go at the end too: from a fraction's denominator, and from inside f(t's brackets.
+  for (const t of ['x', 'a/b', '2', '=']) await key(t);
+  await action('⏎');
+  await sleep(300);
+  for (const t of ['y', '(', 't', ':=', 't', '+', '1']) await key(t);
+  await action('⏎');
+  await sleep(300);
+  for (const t of ['y', '(', '4', '=']) await key(t);
   await action('Done');
   await idle(page);
   await sleep(300);
   const regions = await shown(page);
-  check('keys and the bar type and finish math: x := 7·6, then x = 42', regions.join('|').replace(/\s/g, '').includes('x=42'), regions);
+  const all = regions.join('|').replace(/\s/g, '');
+  check('keys and the bar type and finish math: x := 7·6, then x = 42', all.includes('x=42'), regions);
+  check('the keypad\'s = and := go at the end: x/2 = 21, y(t) := t+1, y(4) = 5', all.includes('=21') && all.includes('=5') && (await model(page)).regions.every((r: any) => r.content.k !== 'draft'), regions);
   l = await layout();
   check('Done puts the keypad away', !l.keypad && !l.bar, l);
   // A long press selects a region; then a finger drags it.

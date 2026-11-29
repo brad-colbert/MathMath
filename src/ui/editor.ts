@@ -20,6 +20,7 @@
 import { matchingPoint } from './caret.js';
 import * as mathlive from 'mathlive';
 import { exactStrings } from './markup.js';
+import { exprToTarget, readTex } from '../latex/latex.js';
 
 // MathLive's types export this class ambiguously, though it's there at runtime.
 interface Field extends HTMLElement {
@@ -59,6 +60,8 @@ const FROM_GREEK = Object.fromEntries(Object.entries(TO_GREEK).map(([k, v]) => [
 export const touchScreen = (): boolean => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 const PROGRAM_OPEN = '\\begin{array}{|l}';
+/** Math evaluated symbolically, which ends in its arrow. */
+const SYMBOLIC = /\\(to|rightarrow)\s*$/;
 const PROGRAM_CLOSE = '\\end{array}';
 
 MathfieldElement.fontsDirectory = null;
@@ -143,6 +146,8 @@ function endsInName(field: Field): boolean {
 
 /** Mathcad 14's keys for comparisons and Boolean operators (its Boolean toolbar), by key code. */
 export const BOOLEAN_KEYS: Record<string, string> = {
+  // An equality, where the caret is: a plain = goes to the end, to show the value.
+  Equal: '=',
   Digit9: '\\le ', Digit0: '\\ge ', Digit3: '\\ne ',
   'Shift+Digit1': '\\lnot ', 'Shift+Digit7': '\\land ', 'Shift+Digit6': '\\lor ', 'Shift+Digit5': '\\oplus ',
 };
@@ -154,6 +159,8 @@ export class Editor {
   private inName = false;
   /** A slot holds one expression or a list, not a whole region. */
   private slotMode = false;
+  /** True while insert() runs, so the keypad hook knows the math was placed, not tapped. */
+  private placing = false;
 
   constructor(parent: HTMLElement, private events: EditorEvents) {
     const field = new MathfieldElement();
@@ -168,6 +175,14 @@ export class Editor {
     field.inlineShortcuts = {};
     field.addEventListener('keydown', (e) => this.onKey(e), { capture: true });
     field.addEventListener('input', () => this.events.changed?.());
+    // The keypad's = and := keys insert straight into the field, past onKey: they're placed as the typed keys are.
+    field.addEventListener('beforeinput', (e) => {
+      if (this.placing || field.mode === 'text' || e.inputType !== 'insertText' || (e.data !== '=' && e.data !== '\\coloneq ')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.data === '=') this.evaluate();
+      else this.define();
+    }, { capture: true });
     this.field = field;
     this.hide();
   }
@@ -277,7 +292,13 @@ export class Editor {
   }
 
   insert(latex: string): void {
-    this.field.insert(latex, { format: 'latex', selectionMode: 'placeholder' });
+    // Placed here on purpose: the keypad hook in the constructor leaves it alone.
+    this.placing = true;
+    try {
+      this.field.insert(latex, { format: 'latex', selectionMode: 'placeholder' });
+    } finally {
+      this.placing = false;
+    }
     this.field.focus();
   }
 
@@ -370,15 +391,76 @@ export class Editor {
   }
 
   /**
-   * := makes what's typed a definition. Typed while the caret is still inside the parentheses of f(x), or an index's
-   * subscript, as when a function's arguments have just been typed, it goes at the end, after what it defines. Once
-   * there is a := the caret is in the value, and a : goes where it is.
+   * The atom at the top level of the math that the caret is inside, as LaTeX, and the math before it: '' and the
+   * math before the caret when the caret is at the top level. Offsets inside an atom have depth > 0, and
+   * getValue only reads whole atoms, so the atom is the difference between the math up to either side of it.
+   */
+  private enclosing(): { atom: string; before: string } {
+    const f = this.field;
+    const depth = (o: number): number => f.getElementInfo(o)?.depth ?? 0;
+    const upTo = (o: number): string => f.getValue(0, o, 'latex-unstyled');
+    const at = f.position;
+    if (depth(at) === 0) return { atom: '', before: upTo(at) };
+    let start = at;
+    while (start > 0 && depth(start) > 0) start--;
+    let end = at;
+    while (end < f.lastOffset && depth(end) > 0) end++;
+    const before = upTo(start);
+    return { atom: upTo(end).slice(before.length).trim(), before };
+  }
+
+  /**
+   * = shows the value of the whole expression, wherever the caret is, so it goes at the end: typed in a fraction's
+   * denominator, in f(x's parentheses or in an exponent, it shows the value of all of it, and after a definition it
+   * shows the value defined. Where an equality is what's being typed, it goes where the caret is: in if('s
+   * condition, in a program, in a sum's limits, as i=1, and in symbolic math, as substitute, x=2 →. Ctrl+= types an
+   * equality anywhere.
+   */
+  private evaluate(): void {
+    const f = this.field;
+    const [start, end] = f.selection.ranges[0] ?? [0, 0];
+    if (this.slotMode || SYMBOLIC.test(this.value())) return this.insert('=');
+    if (start === end) {
+      const { atom, before } = this.enclosing();
+      const call = before.replace(/\\mathrm\{([A-Za-z]+)\}\s*$/, '$1');
+      const condition = atom.startsWith('\\left(') && /(^|[^A-Za-z0-9\\])if\s*$/.test(call);
+      if (condition || atom.includes(PROGRAM_OPEN) || /^\\(sum|prod)\b/.test(atom)) return this.insert('=');
+    }
+    const latex = this.value();
+    f.executeCommand('moveToMathfieldEnd');
+    // Asked for already: the caret goes after it, to the unit, rather than a second =.
+    if (!/=\s*$/.test(latex) && latex.trim() !== '') this.insert('=');
+  }
+
+  /**
+   * := makes what's typed a definition of the whole of it, so it goes at the end: typed in f(x's parentheses or an
+   * index, as when a function's arguments have just been typed, or in the middle of a name. Two exceptions: at the
+   * very start, the math becomes the value, with a blank for the name, as ■ := 2+3; and with the caret after a name
+   * typed in front of other math, as x|5+3, the := goes there, making x := 5+3. Once there is a := the caret is in
+   * the value, and a : goes where it is.
    */
   private define(): void {
     const f = this.field;
+    const latex = this.value();
+    if (latex.trim() === '' || latex.includes('\\coloneq') || latex.includes('\\equiv')) return this.insert('\\coloneq ');
+    // Symbolic math defines what's before its arrow, so := can't go at the end, after the arrow.
+    if (SYMBOLIC.test(latex)) return this.insert('\\coloneq ');
     const [start, end] = f.selection.ranges[0] ?? [0, 0];
-    const inside = start === end && (f.getElementInfo(f.position)?.depth ?? 0) > 0;
-    if (inside && !this.value().includes('\\coloneq')) f.executeCommand('moveToMathfieldEnd');
+    if (start === end && start === 0) {
+      this.insert('#?\\coloneq ');
+      return;
+    }
+    const definable = (tex: string): boolean => {
+      try {
+        exprToTarget(readTex(tex));
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const inFront = start === end && start < f.lastOffset && (f.getElementInfo(start)?.depth ?? 0) === 0
+      && !definable(latex) && definable(f.getValue(0, start, 'latex-unstyled'));
+    if (!inFront) f.executeCommand('moveToMathfieldEnd');
     this.insert('\\coloneq ');
   }
 
@@ -431,6 +513,7 @@ export class Editor {
       case '(': return this.consume(e, () => this.insert('\\left(#?\\right)'));
       case ')': return this.consume(e, () => f.executeCommand('moveAfterParent'));
       case ':': return this.consume(e, () => this.define());
+      case '=': return this.consume(e, () => this.evaluate());
       case '*': return this.consume(e, () => this.insert('\\cdot '));
       case ';': return this.consume(e, () => this.insert('..'));
       case '[': return this.consume(e, () => f.executeCommand('moveToSubscript'));

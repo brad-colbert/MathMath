@@ -8,6 +8,37 @@ patch version is fixes only. Each release is a git tag, `v` plus the version.
 The `.mathmath` file format has its own version number, stored in each file. It changes only when the format
 does, and those changes are noted here.
 
+## [0.72.0] - 2026-11-29
+
+= and := go at the end, where they apply to the whole expression.
+
+### Added
+
+- Typing = after a definition shows the value it defines, as x := 2/3 = 0.667. Delete the = to hide it again. A
+  definition that showed its value when opened from an older file now shows the = while you edit it, so it can be
+  taken out.
+- Ctrl+= types an equals sign as an equality, right where the caret is, as in if(x = 1, …). The Boolean menu has it
+  too, as Equal to.
+
+### Changed
+
+- A plain = typed inside brackets other than if('s, or in a matrix, now shows the value of the whole expression
+  rather than typing an equality there. Type an equality nested like that, as (a = b) ∧ (c = d), with Ctrl+=. An =
+  in a string, or in a symbolic keyword's argument, as substitute, x = 2 →, still goes where it's typed.
+
+### Fixed
+
+- = shows the value of the whole expression, wherever the caret is, so it goes at the end. Typed with the caret in
+  a fraction's denominator, as in 2/3=, inside a function's brackets, as in sqrt(16=, or in the middle of the math
+  after clicking there, it used to go in at the caret and leave math that couldn't be read. If the math already ends
+  in =, the caret just goes there. A plain = still goes where it's typed in if('s condition, in a program and in a
+  sum's i = 1, where it's an equality.
+- := defines the whole of what's typed, so it goes at the end too: with the caret in the middle of a name, after a
+  click or the arrow keys, it defines the whole name, and with part of the math selected by Space it no longer
+  replaces the selection. Typed at the very start of some math, : makes it the value, with a blank for the name
+  chosen, as ■ := 5+3. Typed just after a name put in front of other math, as x|5+3, it goes there, making x := 5+3.
+- The keypad on a phone or tablet places its = and := keys the same way.
+
 ## [0.71.0] - 2026-11-29
 
 Bar charts, alone or with lines over them.

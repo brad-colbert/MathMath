@@ -183,6 +183,18 @@ describe('whole regions', () => {
     expect(readRegion(regionLatex(evaluate))).toEqual(evaluate);
   });
 
+  test('an = after a definition shows its value, and is written back so deleting it hides the value', () => {
+    const shown = readRegion('x\\coloneq\\frac{2}{3}=');
+    expect(shown).toMatchObject({ k: 'define', target: { k: 'var', name: 'x' }, shown: true });
+    expect(regionLatex(shown)).toMatch(/=$/);
+    expect(readRegion(regionLatex(shown))).toEqual(shown);
+    const hidden = readRegion(regionLatex(shown).replace(/=$/, ''), shown);
+    expect(hidden).toMatchObject({ k: 'define', shown: false });
+    // A display unit is the region's, and stays when the = goes.
+    const withUnit = readRegion('d\\coloneq 5\\cdot \\mathrm{m}', { ...(shown as Extract<Content, { k: 'define' }>), unit: V('mm') });
+    expect(withUnit).toMatchObject({ shown: false, unit: V('mm') });
+  });
+
   test('math with no = is written to be read, and asks for no result', () => {
     expect(readRegion('a+b').k).toBe('show');
     const show: Content = { k: 'show', expr: V('x') };
