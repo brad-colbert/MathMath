@@ -215,6 +215,87 @@ function check(name: string, ok: boolean, detail: unknown = ''): void {
   await page.close();
 }
 
+// = calculates at once, with the math still open: its answer shows beside it, and what's below that uses it too.
+{
+  const page = await fresh();
+  const ghost = () => page.evaluate(() => {
+    const g = document.querySelector<HTMLElement>('.ghost-answer')!;
+    return { hidden: g.hidden, fresh: g.classList.contains('fresh'), error: g.classList.contains('error'), text: (g.innerText ?? '').replace(/[\s\u200b]/g, '') };
+  });
+  const open = () => page.evaluate(() => (window as any).mathmath.paper.mathEditor.isOpen as boolean);
+  await type(page, 72, 72, 'x:4');
+  await type(page, 72, 144, 'x+1=');
+  await clickAt(page, 72, 108);
+  await keys(page, 'x*3=');
+  await idle(page);
+  await sleep(60);
+  let g = await ghost();
+  check('= shows the answer at once, beside the math still being typed', await open() && !g.hidden && g.fresh && g.text === '12', g);
+  await page.keyboard.press('Backspace');
+  await keys(page, '+1');
+  g = await ghost();
+  check('typing more grays the answer', !g.fresh && g.text === '12', g);
+  await keys(page, '=');
+  await idle(page);
+  await sleep(60);
+  g = await ghost();
+  check('= again shows the new answer', g.fresh && g.text === '13', g);
+  await page.keyboard.press('Escape');
+  await sleep(60);
+  let text = (await shown(page)).join(' | ').replace(/\s/g, '');
+  check('done, the answer is the one shown', text.includes('3+1=13'), text);
+  await page.keyboard.down('Control');
+  await page.keyboard.press('KeyZ');
+  await page.keyboard.up('Control');
+  await sleep(60);
+  check('one undo takes back both = and the edit', (await model(page)).regions.length === 2, (await model(page)).regions.length);
+  // Changing a definition with = at its end: what's below that uses it calculates while it's still open.
+  await clickAt(page, 72, 72);
+  await page.keyboard.press('End');
+  await page.keyboard.press('Backspace');
+  await keys(page, '9=');
+  await idle(page);
+  await sleep(60);
+  text = (await shown(page)).join(' | ').replace(/\s/g, '');
+  check('what\'s below calculates with the new value, the math still open', await open() && text.includes('x+1=10'), text);
+  // Put back as it was opened: the sheet goes back with it, though the editor sees no change.
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await keys(page, '4');
+  await page.keyboard.press('Escape');
+  await sleep(60);
+  text = (await shown(page)).join(' | ').replace(/\s/g, '');
+  const first = (await model(page)).regions[0].content;
+  check('math put back as it was, after =, is the math kept and shown', first.shown === false && text.startsWith('x:=4|') && text.includes('x+1=5'), { text, first });
+  // Math that can't be calculated says why, beside it.
+  await clickAt(page, 72, 180);
+  await keys(page, 'zz=');
+  await idle(page);
+  await sleep(60);
+  g = await ghost();
+  check('an error shows beside the math, in words', g.error && g.fresh && /zz/.test(g.text), g);
+  await page.keyboard.press('Escape');
+  await sleep(60);
+  // Emptied after =, to start text there: the math goes, and a later undo doesn't bring it back.
+  const before = (await model(page)).regions.map((r: any) => r.id).join();
+  await clickAt(page, 72, 252);
+  await keys(page, '2+3=');
+  await idle(page);
+  for (let n = 0; n < 6; n++) await page.keyboard.press('Backspace');
+  await keys(page, '"');
+  await page.keyboard.press('Escape');
+  await sleep(60);
+  await type(page, 72, 288, 'q:1');
+  await page.keyboard.down('Control');
+  await page.keyboard.press('KeyZ');
+  await page.keyboard.up('Control');
+  await sleep(60);
+  const after = (await model(page)).regions;
+  check('math emptied after = to start text is gone, and undo doesn\'t bring it back', after.map((r: any) => r.id).join() === before,
+    { before, after: after.map((r: any) => `${r.id}:${r.content.k}`) });
+  await page.close();
+}
+
 // Ctrl+G turns the letter before the caret Greek, or back, as in Mathcad.
 {
   const page = await fresh();

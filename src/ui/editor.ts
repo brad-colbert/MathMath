@@ -126,6 +126,8 @@ export interface EditorEvents {
   startPlot: () => void;
   /** After each change to the math, and when the editor closes. */
   changed?: () => void;
+  /** = asked for the answer of the whole of the math, not an equality: the sheet can calculate it now. */
+  evaluated?: () => void;
   closed?: () => void;
 }
 
@@ -428,8 +430,10 @@ export class Editor {
     }
     const latex = this.value();
     f.executeCommand('moveToMathfieldEnd');
+    if (latex.trim() === '') return;
     // Asked for already: the caret goes after it, to the unit, rather than a second =.
-    if (!/=\s*$/.test(latex) && latex.trim() !== '') this.insert('=');
+    if (!/=\s*$/.test(latex)) this.insert('=');
+    this.events.evaluated?.();
   }
 
   /**

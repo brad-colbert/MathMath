@@ -100,7 +100,11 @@ type Press =
   | { kind: 'rotate'; id: string; x: number; y: number; azimuth: number; elevation: number; was: { azimuth: number; elevation: number } | undefined };
 
 type Editing =
-  | { kind: 'region'; region: Region; bottom: number; isNew: boolean }
+  /**
+   * `live`: the math last calculated while still being typed, as = asks, the undo it and the edit are one of, and
+   * whether its answer is still to come.
+   */
+  | { kind: 'region'; region: Region; bottom: number; isNew: boolean; live?: { latex: string; join: string; pending: boolean } }
   | { kind: 'slot'; region: Region; slot: Slot }
   /** Math in the words of the text being typed, by id, in the element it's drawn in. */
   | { kind: 'inline'; id: string; dom: HTMLElement; latex: string };
@@ -142,6 +146,8 @@ export class Paper {
   /** How headings, captions and equations are numbered, as of the last drawing or what's being typed. */
   private numbers: Numbering = { before: new Map(), equations: new Map(), targets: [], labels: new Map() };
   private calcTimer: ReturnType<typeof setTimeout> | undefined;
+  /** How many times math has been calculated as it was typed, to tell each one's undo apart. */
+  private lives = 0;
   /** The answer of the region being edited, grayed beside the editor. */
   private ghost = document.createElement('div');
   /** A plot title being typed in place. */
@@ -161,9 +167,11 @@ export class Paper {
       startText: () => this.startTextFromEmpty(),
       startPlot: () => this.startPlotFromEmpty(),
       changed: () => {
+        this.freshGhost();
         this.placeGhost();
         this.roomForInline();
       },
+      evaluated: () => this.evaluateNow(),
       closed: () => {
         this.ghost.hidden = true;
       },
@@ -176,6 +184,7 @@ export class Paper {
     doc.onChange = (ids) => {
       if (doc.answering) this.drawAnswers(ids);
       else this.draw(ids);
+      this.liveGhost(ids);
       this.settleAnswers();
     };
     doc.onCalculating = (id) => this.calculating(id);
@@ -925,10 +934,7 @@ export class Paper {
   insertionPoint(): { left: number; top: number } {
     if (this.editing?.kind === 'region' && this.editor.value() === '') {
       const { region } = this.editing;
-      this.editor.close();
-      this.editing = null;
-      this.crosshair.hidden = true;
-      this.doc.discard(region.id);
+      this.dropEmpty(this.editing);
       return { left: region.left, top: region.top };
     }
     return { left: this.doc.ws.page.margins.left, top: this.doc.ws.page.margins.top };
@@ -1039,6 +1045,7 @@ export class Paper {
     const el = this.views.get(region.id);
     const bottom = region.top + (el ? el.offsetHeight / PT : 0);
     this.editing = { kind: 'region', region, bottom, isNew };
+    this.ghost.classList.remove('fresh', 'error');
     if (el) el.style.visibility = 'hidden';
     this.editor.show(region.left, region.top, regionLatex(region.content));
     if (at && el) this.editor.caretAt(at.x, at.y, el);
@@ -1051,6 +1058,56 @@ export class Paper {
       this.ghost.hidden = false;
       this.placeGhost();
     }
+  }
+
+  /**
+   * = calculates the math being typed at once, as if it were done, though it's still open to type a unit or change
+   * it. Its answer shows just after it, and what's below that uses it calculates too. Each = while it's open, and
+   * the edit once it's done, are one undo.
+   */
+  private evaluateNow(): void {
+    const editing = this.editing;
+    if (editing?.kind !== 'region') return;
+    const latex = this.editor.value();
+    // Unchanged since it was last calculated, or since it was opened, its answer is the one shown already.
+    if (editing.live ? latex === editing.live.latex : !this.editor.edited()) return;
+    editing.live = { latex, join: editing.live?.join ?? `live:${editing.region.id}:${++this.lives}`, pending: true };
+    this.doc.batch(() => this.doc.setMath(editing.region, latex), editing.live.join);
+  }
+
+  /**
+   * The answer of math calculated as it's typed, once it's in: black while the math is as calculated, grayed once
+   * it's changed. Math that can't be read or calculated says why, as hovering over it would on the sheet.
+   */
+  private liveGhost(ids: Set<string> | null): void {
+    const editing = this.editing;
+    if (editing?.kind !== 'region' || !editing.live) return;
+    const { live, region } = editing;
+    // Its answer is in once this calculation sends it, or is done: until then the one held is the old one.
+    if (live.pending && (!this.doc.computing || (this.doc.answering && ids?.has(region.id)))) live.pending = false;
+    this.freshGhost();
+    if (live.pending || this.outdated(region.id)) return;
+    const c = editing.region.content;
+    const outcome = this.doc.outcomes.get(editing.region.id);
+    const problem = c.k === 'draft' ? `Can't read this yet: ${c.error}` : outcome?.error;
+    const shows = c.k === 'eval' || (c.k === 'define' && c.shown);
+    if (problem) this.ghost.textContent = problem;
+    else if (shows && outcome?.value) this.ghost.innerHTML = render(outcome.value);
+    else {
+      this.ghost.hidden = true;
+      return;
+    }
+    this.ghost.classList.toggle('error', !!problem);
+    this.ghost.hidden = false;
+    this.freshGhost();
+    this.placeGhost();
+  }
+
+  /** The answer beside the editor is grayed unless it's the answer of the math as now typed. */
+  private freshGhost(): void {
+    const editing = this.editing?.kind === 'region' ? this.editing : undefined;
+    const live = editing?.live;
+    this.ghost.classList.toggle('fresh', !!live && !live.pending && this.editor.value() === live.latex && !this.outdated(editing!.region.id));
   }
 
   /** Keeps the grayed answer just after the editor as the math grows and shrinks. */
@@ -1153,13 +1210,23 @@ export class Paper {
     const editing = this.editing;
     if (editing?.kind !== 'region') return;
     const { region } = editing;
-    this.editor.close();
-    this.editing = null;
-    this.crosshair.hidden = true;
-    this.doc.discard(region.id);
+    this.dropEmpty(editing);
     const plot = this.doc.addPlot(region.left, region.top);
     this.select([plot.id]);
     this.openSlot(plot, 'ys');
+  }
+
+  /**
+   * Closes the editor on math emptied to start something else there. Math new to the sheet goes as if never typed;
+   * math already on it, or calculated as it was typed, is removed, as one undo with any = typed in it.
+   */
+  private dropEmpty(editing: Extract<Editing, { kind: 'region' }>): void {
+    const { region, isNew, live } = editing;
+    this.editor.close();
+    this.editing = null;
+    this.crosshair.hidden = true;
+    if (isNew && !live) this.doc.discard(region.id);
+    else this.doc.batch(() => this.doc.remove(new Set([region.id])), live?.join);
   }
 
   private commit(next: 'stay' | 'below' | 'next'): void {
@@ -1178,9 +1245,12 @@ export class Paper {
       this.commitSlot(editing.region, editing.slot, next);
       return;
     }
-    const { region, bottom, isNew } = editing;
+    const { region, bottom, live } = editing;
+    // Math calculated as it was typed is on the sheet already: it's kept or removed like any math there.
+    const isNew = editing.isNew && !live;
     const latex = this.editor.value();
-    const changed = this.editor.edited();
+    // Calculated as typed, it's drawn again and kept clear of what's below even when it's back as it was opened.
+    const changed = live ? true : this.editor.edited();
     // Where to start a region below: the editor's height is the math as typed, with the editor's padding.
     const height = this.editor.field.offsetHeight / PT;
     this.editor.close(next === 'below');
@@ -1192,12 +1262,13 @@ export class Paper {
       if (isNew) {
         this.doc.discard(region.id);
         this.draw(null);
-      } else this.doc.remove(new Set([region.id]));
+      } else this.doc.batch(() => this.doc.remove(new Set([region.id])), live?.join);
     } else if (changed) {
+      // As calculated already, it isn't read and calculated again, though it may now reach what's below.
       this.doc.batch(() => {
-        this.doc.setMath(region, latex);
+        if (latex !== live?.latex) this.doc.setMath(region, latex);
         this.separateBelow(region.id, bottom);
-      });
+      }, live?.join);
     }
     if (next === 'below') this.beginAt(region.left, snap(region.alignY + Math.max(LINE, height)));
   }
@@ -1317,10 +1388,7 @@ export class Paper {
     const editing = this.editing;
     if (editing?.kind !== 'region') return;
     const { region } = editing;
-    this.editor.close();
-    this.editing = null;
-    this.crosshair.hidden = true;
-    this.doc.discard(region.id);
+    this.dropEmpty(editing);
     this.draw(null);
     const text = this.doc.addText(region.left, region.alignY);
     // In a paper, text runs across the page. Its width is kept for versions that don't know that.

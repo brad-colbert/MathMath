@@ -8,6 +8,22 @@ patch version is fixes only. Each release is a git tag, `v` plus the version.
 The `.mathmath` file format has its own version number, stored in each file. It changes only when the format
 does, and those changes are noted here.
 
+## [0.73.0] - 2026-11-29
+
+= calculates at once, while the math is still open.
+
+### Changed
+
+- Typing = calculates at once. The answer shows beside the math as soon as it's ready, without clicking away first,
+  and what's below that uses it calculates too. The math stays open, so you can go on changing it. Change it and
+  the answer grays until you type = again or finish. A line that can't be calculated says why beside
+  it. One undo takes back both the = and the rest of the edit.
+
+### Fixed
+
+- Emptying math that was already on the page, then typing " to start text there or @ for a plot, removes it as a
+  step you can undo. Before, the math vanished without an undo step, and a later undo could bring it back.
+
 ## [0.72.0] - 2026-11-29
 
 = and := go at the end, where they apply to the whole expression.
