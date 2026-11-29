@@ -24,9 +24,9 @@ import { mathMarkup } from './markup.js';
 import { drawContour, drawSurface, drawVector } from './plot3d.js';
 import type { MapRows } from '../engine/colormaps.js';
 import { pointsPerPixel } from './zoom.js';
-import { M, type Scale, TITLE, esc, label, legendSwatch, polarSvg, short, smithSvg, xySvg } from '../render/plot-svg.js';
+import { type BarRect, M, type Scale, TITLE, esc, label, legendSwatch, polarSvg, short, smithSvg, traceLook, xySvg } from '../render/plot-svg.js';
 
-export { LINE_DASHES, SERIES, type Scale, label, scaleFor, svgId, symbol, ticks, traceLook } from '../render/plot-svg.js';
+export { BAR_GAP, LINE_DASHES, SERIES, barGapOf, type Scale, label, scaleFor, svgId, symbol, ticks, traceLook } from '../render/plot-svg.js';
 
 type Plot = Extract<Content, { k: 'plot' }>;
 
@@ -68,7 +68,7 @@ export function drawPlot(el: HTMLElement, c: Plot, data: PlotData | undefined, p
     drawVector(el, c, data, problem, palette);
     return;
   }
-  const { svg, m, area, sx, sy, traces } = xySvg(c, data, problem, el.dataset.id);
+  const { svg, m, area, sx, sy, traces, bars } = xySvg(c, data, problem, el.dataset.id);
   const [w, h] = [c.width, c.height];
   const [hasTitle, hasX, hasY] = [c.title !== undefined, c.xAxis.title !== undefined, c.yAxis.title !== undefined];
 
@@ -108,11 +108,20 @@ export function drawPlot(el: HTMLElement, c: Plot, data: PlotData | undefined, p
   el.innerHTML = html;
   el.style.width = `${w}pt`;
   el.style.height = `${h}pt`;
-  if (typeof sx !== 'string' && typeof sy !== 'string') hover(el, traces, sx, sy, area);
+  if (typeof sx !== 'string' && typeof sy !== 'string') {
+    // The traces that draw a line or points, which a pointer close to one of their points reads before a bar.
+    const drawn = traces.map((_, n) => {
+      const look = traceLook(c, n);
+      return !look.bars || look.line || look.points !== 'none';
+    });
+    hover(el, traces, sx, sy, area, bars, drawn);
+  }
 }
 
-/** Shows the nearest point under the pointer. */
-function hover(el: HTMLElement, traces: PlotData['traces'], sx: Scale, sy: Scale, area: { x: number; y: number; w: number; h: number }): void {
+/** Shows a line's point close to the pointer, or else the bar under it, or else the nearest point. */
+function hover(
+  el: HTMLElement, traces: PlotData['traces'], sx: Scale, sy: Scale, area: { x: number; y: number; w: number; h: number }, bars: BarRect[], drawn: boolean[],
+): void {
   const svg = el.querySelector<SVGSVGElement>('.plot-svg')!;
   const readout = el.querySelector<HTMLElement>('.readout')!;
   const unmap = (s: Scale, t: number): number => (s.log ? 10 ** (Math.log10(s.lo) + t * (Math.log10(s.hi) - Math.log10(s.lo))) : s.lo + t * (s.hi - s.lo));
@@ -121,6 +130,35 @@ function hover(el: HTMLElement, traces: PlotData['traces'], sx: Scale, sy: Scale
     const [px, py] = [(e.clientX - box.left) * pointsPerPixel(), (e.clientY - box.top) * pointsPerPixel()];
     if (px < area.x || px > area.x + area.w || py < area.y || py > area.y + area.h) {
       readout.hidden = true;
+      return;
+    }
+    // A bar is read anywhere in its column, so a short one is as easy to point at as a tall one; but a line drawn over
+    // the bars, as a histogram's curve, is read where the pointer is within a few points of one of its points.
+    const page = (s: Scale, v: number, from: number, size: number, flip: boolean): number => {
+      const [a, b, x] = s.log ? [Math.log10(s.lo), Math.log10(s.hi), Math.log10(v)] : [s.lo, s.hi, v];
+      const f = (x - a) / (b - a);
+      return flip ? from + size - f * size : from + f * size;
+    };
+    let close: { d: number; i: number; n: number } | null = null;
+    for (let n = 0; bars.length > 0 && n < traces.length; n++) {
+      const t = traces[n]!;
+      if (!drawn[n]) continue;
+      for (let i = 0; i < t.x.length; i++) {
+        const d = Math.hypot(page(sx, t.x[i]!, area.x, area.w, false) - px, page(sy, t.y[i]!, area.y, area.h, true) - py);
+        if (d <= 6 && (!close || d < close.d)) close = { d, i, n };
+      }
+    }
+    const bar = close ? undefined : bars.find((r) => px >= r.x && px <= r.x + r.w);
+    if (close) {
+      const t = traces[close.n]!;
+      readout.hidden = false;
+      readout.textContent = `${traces.length > 1 ? `trace ${close.n + 1}: ` : ''}x = ${Number(t.x[close.i]!.toPrecision(6))}, y = ${Number(t.y[close.i]!.toPrecision(6))}`;
+      return;
+    }
+    if (bar) {
+      const t = traces[bar.n]!;
+      readout.hidden = false;
+      readout.textContent = `${traces.length > 1 ? `trace ${bar.n + 1}: ` : ''}x = ${Number(t.x[bar.i]!.toPrecision(6))}, y = ${Number(t.y[bar.i]!.toPrecision(6))}`;
       return;
     }
     const x = unmap(sx, (px - area.x) / area.w);

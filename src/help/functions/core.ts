@@ -661,7 +661,7 @@ export const CORE: Entry[] = [
   {
     name: 'histogram', group: 'Statistics', usage: 'histogram(n, data)', mathcad: true,
     summary: 'A histogram with n equal intervals spanning the data: a matrix whose first column is each interval\'s midpoint and second its count.',
-    details: ['The intervals run from the smallest value to the largest, and the smallest value counts in the first. A value on a boundary counts in the interval to its left. For intervals you choose, use [[hist]]. The two columns plot directly against each other.'],
+    details: ['The intervals run from the smallest value to the largest, and the smallest value counts in the first. A value on a boundary counts in the interval to its left. For intervals you choose, use [[hist]]. The two columns plot directly against each other: as bars with no gap between them (Format → Bars instead of lines, then Trace styles…), it looks like a histogram.'],
     units: 'The midpoints take the data\'s units; the counts have none.',
     errors: ['n below 1.'],
     example: ['\\mathrm{histogram}\\left(2,\\begin{pmatrix}1\\\\2\\\\3\\\\4\\end{pmatrix}\\right)='],

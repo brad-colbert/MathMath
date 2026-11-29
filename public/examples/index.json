@@ -30,7 +30,7 @@
     "slug": "tolerance",
     "title": "Ten thousand voltage dividers",
     "summary": "Worst case or Monte Carlo? Random parts, statistics and a histogram for a divider built from 5% resistors.",
-    "description": "A sensor needs 1.6 V, made from a 5 V supply by a 10 kΩ and a 4.7 kΩ resistor of 5% tolerance. The worst case puts each part at the edge of its tolerance in the direction that hurts, giving the lowest and highest outputs, about ±7% from nominal.\n\nThe Monte Carlo part draws ten thousand values for each resistor with rnorm, taking the tolerance as three standard deviations, and the vectorize arrow computes the output board by board. mean and stdev summarize the result, and the sheet finds the fraction of boards more than 2% from nominal and the extremes with min and max. A 40-bin histogram is plotted against the normal curve from dnorm with the same mean and standard deviation. Reroll builds a fresh ten thousand."
+    "description": "A sensor needs 1.6 V, made from a 5 V supply by a 10 kΩ and a 4.7 kΩ resistor of 5% tolerance. The worst case puts each part at the edge of its tolerance in the direction that hurts, giving the lowest and highest outputs, about ±7% from nominal.\n\nThe Monte Carlo part draws ten thousand values for each resistor with rnorm, taking the tolerance as three standard deviations, and the vectorize arrow computes the output board by board. mean and stdev summarize the result, and the sheet finds the fraction of boards more than 2% from nominal and the extremes with min and max. A 40-bin histogram is drawn as touching bars under the normal curve from dnorm with the same mean and standard deviation. Reroll builds a fresh ten thousand."
   },
   {
     "slug": "washer",
@@ -208,5 +208,11 @@
     "title": "Floods, signals and winds",
     "summary": "Distributions for real questions: a hundred-year flood from Gumbel, a radar threshold from Rayleigh and Rice, wind from von Mises, gas speeds from Maxwell, and a triangular estimate.",
     "description": "Each distribution has d, p, q and r functions: density, cumulative chance, inverse and random draws. Sixty years of river peaks drawn with rgumbel give the Gumbel location and scale by the method of moments. qgumbel then finds the hundred-year flood level, and pgumbel the chance of topping 7 m in one year or in the next 30.\n\nA radar threshold is set with qrayleigh so noise crosses it once in a thousand looks, and price, the Rice distribution’s cumulative chance, gives how often an echo of amplitude 4 crosses it, about two times in three. A polar plot of dvonmises shows wind direction, and pvonmises the chance it falls within 30° of the usual. pmaxwell gives the share of nitrogen molecules faster than 1 km/s at 300 K, and ptri and qtri turn a 3, 5 and 10 day task estimate into odds."
+  },
+  {
+    "slug": "solar",
+    "title": "Rooftop solar, month by month",
+    "summary": "Bar charts: a house's electricity use and its solar panels' output side by side, and the monthly surplus that the grid banks.",
+    "description": "A house uses between 560 and 980 kWh a month, most in winter for heating and a second peak in summer for cooling. An 8 kW array on the roof makes P·η·H·d each month: its rating, a performance ratio of 0.8 for heat, wiring and inverter losses, the hours of full sun a day, which follow a cosine through the year, and the days in the month. The two are drawn as bars side by side for each month.\n\nThe net, output less use, is drawn as bars too, hanging below zero in the months the house draws from the grid. With net metering the surplus is banked, and the running balance, a range sum, is drawn as a line over the bars: it shows whether the summer surplus lasts through the winter. The totals for the year give the share of the house's use the roof covers."
   }
 ]
