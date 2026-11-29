@@ -236,7 +236,8 @@ export interface RichEditorEvents {
   /** An id for new math. */
   newId?: () => string;
   /** Opens math in the words for editing: the element it's drawn in, its id and LaTeX. */
-  openMath?: (dom: HTMLElement, id: string, latex: string) => void;
+  /** `at`: where it was clicked, in the window, for the caret to go there. */
+  openMath?: (dom: HTMLElement, id: string, latex: string, at?: { x: number; y: number }) => void;
   /** What a reference shows now, by the label it names, and whether that's gone. */
   refText?: (label: string) => { text: string; missing: boolean };
   /** What a reference can name, in the order read. */
@@ -384,9 +385,9 @@ export class RichEditor {
         ...(events.mathView ? { math: (node: Node) => mathNodeView(node, events.mathView!) } : {}),
         ...(events.refText ? { ref: (node: Node) => refNodeView(node, events.refText!) } : {}),
       },
-      handleClickOn: (_view, _pos, node, nodePos) => {
+      handleClickOn: (_view, _pos, node, nodePos, event) => {
         if (node.type !== schema.nodes.math) return false;
-        this.open(nodePos);
+        this.open(nodePos, { x: event.clientX, y: event.clientY });
         return true;
       },
     });
@@ -434,17 +435,17 @@ export class RichEditor {
   };
 
   /** Opens the math at `pos` for editing. */
-  private open(pos: number): void {
+  private open(pos: number, at?: { x: number; y: number }): void {
     const node = this.view.state.doc.nodeAt(pos);
     const dom = this.view.nodeDOM(pos);
     if (node?.type !== schema.nodes.math || !(dom instanceof HTMLElement)) return;
-    this.events.openMath?.(dom, node.attrs.id as string, node.attrs.latex as string);
+    this.events.openMath?.(dom, node.attrs.id as string, node.attrs.latex as string, at);
   }
 
-  /** Opens math, by id, for editing. */
-  openMath(id: string): void {
+  /** Opens math, by id, for editing, with the caret where it was clicked if `at` is given. */
+  openMath(id: string, at?: { x: number; y: number }): void {
     const pos = this.findMath(id);
-    if (pos !== null) this.open(pos);
+    if (pos !== null) this.open(pos, at);
   }
 
   /** New math at the caret, opened for typing. */

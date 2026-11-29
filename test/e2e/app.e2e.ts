@@ -319,6 +319,8 @@ function check(name: string, ok: boolean, detail: unknown = ''): void {
   await type(page, 72, 108, 'x+1=');
   check('computes', (await shown(page)).join('').replace(/\s/g, '').includes('=4'));
   await clickAt(page, 74, 70);
+  // The click puts the caret by the x: End takes it to the 3.
+  await page.keyboard.press('End');
   await page.keyboard.press('Backspace');
   await keys(page, '9');
   await page.keyboard.press('Escape');
@@ -381,6 +383,182 @@ function check(name: string, ok: boolean, detail: unknown = ''): void {
   const kinds = ws.regions.map((r: any) => (r.content.k === 'draft' ? `draft ${r.content.latex}` : r.content.k));
   const text = (await shown(page)).join('|').replace(/\s/g, '');
   check('a program typed with ] and { runs', text.includes('=3'), { kinds, text });
+  await page.close();
+}
+
+// A click on math puts the caret where it was clicked, not at the end: on a long definition, a program's middle line,
+// a plot's slot, math in a line of text, at another zoom, and on a second region just after a first.
+{
+  const page = await fresh();
+  const ws = emptyWorksheet();
+  ws.regions = [
+    { id: 'ca', left: 72, top: 72, alignX: 72, alignY: 80, disabled: false, content: readRegion('w\\coloneq 12345+67890') },
+    { id: 'cb', left: 72, top: 120, alignX: 72, alignY: 128, disabled: false,
+      content: readRegion('f\\left(n\\right)\\coloneq \\begin{array}{|l}a\\gets 1\\\\b\\gets 24680\\\\a+b+n\\end{array}') },
+    { id: 'cc', left: 72, top: 220, alignX: 72, alignY: 228, disabled: false, content: readRegion('97531+\\placeholder{}+8642') },
+    { id: 'cp', left: 300, top: 260, alignX: 300, alignY: 260, disabled: false,
+      content: { k: 'plot', x: null, ys: [readTex('13579+w')], xAxis: autoAxis(), yAxis: autoAxis(), markers: false, width: 200, height: 140 } },
+    { id: 'cm', left: 72, top: 460, alignX: 72, alignY: 468, disabled: false, inText: 'ct', content: readRegion('31415+w=') },
+  ];
+  ws.texts = [{ id: 'ct', left: 72, top: 460, width: 0, height: 0, text: 'So  here.', blocks: [{ runs: [{ t: 'So ' }, { t: '', math: 'cm' }, { t: ' here.' }] }] }];
+  await page.evaluate((f) => (window as any).mathmath.load('caret.mathmath', f), saveWorksheet(ws));
+  await idle(page);
+  await sleep(200);
+  // The middle of a digit in the math as drawn, found in its text: `nth` counts from 0 over the digits of `digits`.
+  const glyph = (id: string, digits: string, nth: number, side = 0.75) => page.evaluate((i, d, n, f) => {
+    const root = document.querySelector(`[data-id="${i}"]`)!;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes: Text[] = [];
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) nodes.push(t as Text);
+    const all = nodes.map((t) => t.data).join('');
+    const start = all.indexOf(d);
+    if (start < 0) return null;
+    let k = start + n;
+    for (const t of nodes) {
+      if (k < t.data.length) {
+        const range = document.createRange();
+        range.setStart(t, k);
+        range.setEnd(t, k + 1);
+        const r = range.getBoundingClientRect();
+        return { x: r.left + r.width * f, y: r.top + r.height / 2 };
+      }
+      k -= t.data.length;
+    }
+    return null;
+  }, id, digits, nth, side);
+  const caret = () => page.evaluate(() => {
+    const e = (window as any).mathmath.paper.mathEditor;
+    const f = e.field;
+    const [s, t] = f.selection.ranges[0];
+    return { open: e.isOpen, before: e.aroundCaret().before as string, chosen: s !== t ? f.getValue(s, t, 'latex-unstyled') as string : '' };
+  });
+  const clickOn = async (id: string, digits: string, nth: number, side = 0.75) => {
+    const p = await glyph(id, digits, nth, side);
+    if (p) await page.mouse.click(p.x, p.y);
+    await sleep(150);
+    return { at: p, ...(await caret()) };
+  };
+  const tail = (s: string) => s.replace(/\s/g, '').slice(-6);
+  const a = await clickOn('ca', '12345', 2);
+  check('a click on a definition puts the caret where it was clicked', a.open && tail(a.before).endsWith('123'), a);
+  await keys(page, '9');
+  await page.keyboard.press('Escape');
+  await sleep(100);
+  const typed = (await model(page)).regions.find((r: any) => r.id === 'ca');
+  check('and typing goes in there', JSON.stringify(typed.content).includes('1239'), typed.content);
+  const left = await clickOn('ca', '1239', 0, 0.25);
+  check('a click on the left of a digit puts the caret before it', left.open && /(coloneq|≔|:=)$/.test(left.before.replace(/\s/g, '')), left);
+  await page.keyboard.press('Escape');
+  const b = await clickOn('cb', '24680', 1);
+  check('and in a program\'s middle line', b.open && tail(b.before).endsWith('24'), b);
+  // Straight from one region to another, without Esc between.
+  const a2 = await clickOn('ca', '67890', 3);
+  check('and on another region clicked straight after', a2.open && tail(a2.before).endsWith('6789'), a2);
+  await page.keyboard.press('Escape');
+  const box = await glyph('cc', '\u00a0', 0);
+  if (box) await page.mouse.click(box.x, box.y);
+  await sleep(150);
+  const c = await caret();
+  check('a click on a blank ■ chooses it, so typing fills it', c.open && c.chosen.includes('placeholder'), { box, c });
+  await page.keyboard.press('Escape');
+  const p = await clickOn('cp', '13579', 1);
+  check('and in a plot\'s slot', p.open && tail(p.before).endsWith('13'), p);
+  await page.keyboard.press('Escape');
+  const m = await clickOn('cm', '31415', 2);
+  check('and in math in a line of text', m.open && tail(m.before).endsWith('314'), m);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => [...document.querySelectorAll<HTMLButtonElement>('#toolbar button')].find((b) => b.textContent === '+')!.click());
+  await sleep(200);
+  const z = await clickOn('ca', '67890', 2);
+  check('at another zoom too', z.open && tail(z.before).endsWith('678'), z);
+  await page.keyboard.press('Escape');
+  // Past the end of the math, on its answer, the caret goes to the end, as it did.
+  const end = await clickOn('cc', '8642', 3);
+  await page.keyboard.press('Escape');
+  const right = await page.evaluate(() => document.querySelector('[data-id="cc"]')!.getBoundingClientRect().right);
+  await page.mouse.click(right - 2, (end.at?.y ?? 0));
+  await sleep(150);
+  const past = await caret();
+  check('and past the end of the math, at its end', end.open && tail(end.before).endsWith('8642') && past.open && tail(past.before).endsWith('8642'), { end, past });
+  await page.close();
+}
+
+// The caret goes by the glyph clicked when the same character comes again and again, after a string, and in math in
+// text opened while its words are being typed.
+{
+  const page = await fresh();
+  const ws = emptyWorksheet();
+  ws.regions = [
+    { id: 'rx', left: 72, top: 72, alignX: 72, alignY: 80, disabled: false, content: readRegion('x\\coloneq 2') },
+    { id: 'rf', left: 72, top: 110, alignX: 72, alignY: 118, disabled: false, content: readRegion('\\frac{x+x}{x+x}+x+x=') },
+    { id: 'rp', left: 72, top: 170, alignX: 72, alignY: 178, disabled: false,
+      content: readRegion('g\\left(x\\right)\\coloneq \\begin{array}{|l}a\\gets x\\\\b\\gets x+x\\\\a+b+x\\end{array}') },
+    { id: 'rs', left: 72, top: 300, alignX: 72, alignY: 308, disabled: false, content: readRegion('s\\coloneq \\mathrm{concat}\\left(\\text{"a b c"},\\text{"d"}\\right)') },
+    { id: 'ri', left: 72, top: 400, alignX: 72, alignY: 408, disabled: false, inText: 'rt', content: readRegion('x+x+x=') },
+  ];
+  ws.texts = [{ id: 'rt', left: 72, top: 400, width: 0, height: 0, text: 'Sum  here.', blocks: [{ runs: [{ t: 'Sum ' }, { t: '', math: 'ri' }, { t: ' here.' }] }] }];
+  await page.evaluate((f) => (window as any).mathmath.load('again.mathmath', f), saveWorksheet(ws));
+  await idle(page);
+  await sleep(200);
+  // Every `ch` drawn in a region's math, where it is on the page, from the left.
+  const where = (id: string, ch: string) => page.evaluate((i, c) => {
+    const out: { x: number; y: number; top: number; left: number }[] = [];
+    for (const math of document.querySelectorAll(`[data-id="${i}"] .ML__latex`)) {
+      const walker = document.createTreeWalker(math, NodeFilter.SHOW_TEXT);
+      for (let t = walker.nextNode() as Text | null; t; t = walker.nextNode() as Text | null) {
+        for (let k = 0; k < t.data.length; k++) {
+          if (t.data[k] !== c) continue;
+          const range = document.createRange();
+          range.setStart(t, k);
+          range.setEnd(t, k + 1);
+          const r = range.getBoundingClientRect();
+          out.push({ x: r.left + r.width * 0.75, y: r.top + r.height / 2, top: Math.round(r.top), left: r.left });
+        }
+      }
+    }
+    return out.sort((a, b) => a.left - b.left);
+  }, id, ch);
+  const value = () => page.evaluate(() => (window as any).mathmath.paper.mathEditor.value().replace(/\s/g, '') as string);
+  type Spot = { x: number; y: number; top: number; left: number };
+  const edit = async (id: string, ch: string, pick: number | ((all: Spot[]) => Spot | undefined), typed: string) => {
+    const all = await where(id, ch);
+    const p = typeof pick === 'number' ? all[pick] : pick(all);
+    if (p) await page.mouse.click(p.x, p.y);
+    await sleep(150);
+    await keys(page, typed);
+    const v = await value();
+    await page.keyboard.press('Escape');
+    await sleep(120);
+    return { p, v };
+  };
+  // The lowest x, and of those the first, is the first of the denominator.
+  const lowest = (all: Spot[]) => all.filter((s) => s.top === Math.max(...all.map((a) => a.top)))[0];
+  const den = await edit('rf', 'x', lowest, '7');
+  check('a click on an x that comes again puts the caret by that x: the first of a denominator', den.v.startsWith('\\frac{x+x}{x7+x}+x+x='), den);
+  const plus = await edit('rf', '+', (all) => all.at(-1), '5');
+  check('and on the last of several +', plus.v.endsWith('+x+5x='), plus);
+  // The x of the program's last line, a+b+x: the lowest.
+  const last = await edit('rp', 'x', (all) => all.filter((s) => s.top === Math.max(...all.map((a) => a.top)))[0], '9');
+  check('and on an x in a program\'s last line', /a\+b\+x9\\end/.test(last.v) && (last.v.match(/9/g) ?? []).length === 1, last);
+  // A click in a string puts the caret in it, and the math opened next is still math, not words.
+  const inString = await edit('rs', 'b', 0, '');
+  check('a click in a string puts the caret in it', !!inString.p, inString);
+  // The d of the second string, after the first with its spaces.
+  const d = await edit('rs', 'd', 0, 'e');
+  check('a click after a string with spaces in it finds its place', (d.v.includes("''de''") || d.v.includes('"de"')), d);
+  // Math in text, opened while the words are being typed: a click on the words first, then on the math.
+  const words = await page.evaluate(() => { const r = document.querySelector('[data-id="rt"]')!.getBoundingClientRect(); return { x: r.left + 4, y: r.top + r.height / 2 }; });
+  await page.mouse.click(words.x, words.y);
+  await sleep(200);
+  const typing = await page.evaluate(() => !!document.querySelector('.region.text.editing'));
+  const m = (await where('rt', 'x'))[1];
+  if (m) await page.mouse.click(m.x, m.y);
+  await sleep(150);
+  const mb = await page.evaluate(() => ({ open: (window as any).mathmath.paper.mathEditor.isOpen, before: (window as any).mathmath.paper.mathEditor.aroundCaret().before.replace(/\s/g, '') }));
+  check('and in math in text clicked while its words are being typed, after a string was edited', typing && !!m && mb.open && mb.before === 'x+x', { typing, m, mb });
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
   await page.close();
 }
 
@@ -4089,6 +4267,7 @@ if (pdftotext) {
   await sleep(150);
   const reopened = await page.evaluate(() => ({ active: document.activeElement?.id, typing: !!document.querySelector('.region.text.editing'), value: (document.getElementById('editor') as any).value }));
   check('a click on math in text opens it in the math editor', reopened.active === 'editor' && reopened.typing && reopened.value.includes('3'), reopened);
+  await page.keyboard.press('End');
   await page.keyboard.press('Backspace');
   await keys(page, '4');
   await page.keyboard.press('Escape');

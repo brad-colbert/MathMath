@@ -8,6 +8,22 @@ patch version is fixes only. Each release is a git tag, `v` plus the version.
 The `.mathmath` file format has its own version number, stored in each file. It changes only when the format
 does, and those changes are noted here.
 
+## [0.70.0] - 2026-11-28
+
+A click on math puts the caret where you clicked.
+
+### Changed
+
+- A click on math puts the caret where you clicked, rather than at the end, so a change in the middle of a long
+  formula or program needs no arrow keys to reach it. It works the same in a plot's expressions, in math in a line of
+  text, and at any zoom. A click on a blank ■ chooses it, so typing fills it, and a click past the end of the math
+  puts the caret at the end, as before.
+
+### Fixed
+
+- Math left with the caret inside a string, by clicking elsewhere, no longer turns the next math opened into words
+  with its markup spelled out.
+
 ## [0.69.0] - 2026-11-28
 
 Examples open from their address, the page says what MathMath is before any script runs, and a worksheet can be

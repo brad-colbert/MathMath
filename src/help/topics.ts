@@ -22,7 +22,7 @@ export const TOPICS: Topic[] = [
     id: 'typing', title: 'Typing math', summary: 'Regions, definitions, results and the keys that build math.',
     body: [
       { p: 'A worksheet is a page of regions. Click on the paper where a region should go, and type. Math calculates from the top of the page down, and from left to right along a line, so a name must be defined above or to the left of where it\'s used.' },
-      { p: 'Type `:` for the definition sign :=, and `=` after an expression to see its value. Typed with the caret still inside a function\'s parentheses, as f(x, or an index, `:` puts := after them, so f(x: defines f(x). Press Enter or Esc, or click elsewhere, to finish. Type `"` on empty paper to start a text region instead: see Text and papers for headings, lists and formats.' },
+      { p: 'Type `:` for the definition sign :=, and `=` after an expression to see its value. Typed with the caret still inside a function\'s parentheses, as f(x, or an index, `:` puts := after them, so f(x: defines f(x). Press Enter or Esc, or click elsewhere, to finish. Click on math already on the page to change it: the caret goes where you click, before or after the character under the pointer, and a click on a blank ■ chooses it, so typing fills it. Type `"` on empty paper to start a text region instead: see Text and papers for headings, lists and formats.' },
       { id: 'typing-1', example: ['a\\coloneq 3', 'b\\coloneq a^{2}+1', 'b='] },
       { h: 'Keys' },
       { keys: [

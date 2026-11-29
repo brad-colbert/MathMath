@@ -977,7 +977,7 @@ export class Paper {
     const region = this.doc.addMath(at.left, at.top + 8);
     const quoted = source.replace(/[\\{}_%&#$^~]/g, (ch) => (ch === '\\' ? '\\textbackslash ' : `\\${ch}`));
     this.open(region, true);
-    this.editor.field.setValue(`\\placeholder{}\\coloneq \\mathrm{${fn}}\\left(\\text{"${quoted}"}\\right)`, { silenceNotifications: true });
+    this.editor.field.setValue(`\\placeholder{}\\coloneq \\mathrm{${fn}}\\left(\\text{"${quoted}"}\\right)`, { silenceNotifications: true, mode: 'math' });
     this.editor.field.position = 0;
     this.editor.field.executeCommand('moveToNextPlaceholder');
   }
@@ -1034,12 +1034,14 @@ export class Paper {
     this.open(region, true);
   }
 
-  private open(region: Region, isNew: boolean): void {
+  /** `at`: where it was clicked, in the window, for the caret to go there rather than at the end. */
+  private open(region: Region, isNew: boolean, at?: { x: number; y: number }): void {
     const el = this.views.get(region.id);
     const bottom = region.top + (el ? el.offsetHeight / PT : 0);
     this.editing = { kind: 'region', region, bottom, isNew };
     if (el) el.style.visibility = 'hidden';
     this.editor.show(region.left, region.top, regionLatex(region.content));
+    if (at && el) this.editor.caretAt(at.x, at.y, el);
     // The answer stays in view, grayed, just after the math being edited, as in Mathcad, until the sheet
     // calculates again.
     const c = region.content;
@@ -1065,7 +1067,7 @@ export class Paper {
   }
 
   /** Edits one part of a region in place, over the part itself. */
-  private openSlot(region: Region, slot: Slot): void {
+  private openSlot(region: Region, slot: Slot, at?: { x: number; y: number }): void {
     if (isTitleSlot(slot)) {
       this.openTitle(region, slot);
       return;
@@ -1095,6 +1097,7 @@ export class Paper {
     if (!after) over?.classList.add('editing');
     this.editor.show(left, top, latex, true);
     if (slot === 'unit' && latex) this.editor.selectAll();
+    else if (at && !after && (over ?? el)) this.editor.caretAt(at.x, at.y, (over ?? el)!);
   }
 
   /** A title is plain text, so it's typed right where it shows, like a text region. */
@@ -1269,7 +1272,7 @@ export class Paper {
    * Opens math in the words of the text being typed, in the math editor laid over it. The words make room for it
    * as it grows.
    */
-  private openInline(dom: HTMLElement, id: string, latex: string): void {
+  private openInline(dom: HTMLElement, id: string, latex: string, at?: { x: number; y: number }): void {
     if (!this.textEdit || this.editing) return;
     const box = this.sheet.getBoundingClientRect();
     const r = dom.getBoundingClientRect();
@@ -1278,6 +1281,7 @@ export class Paper {
     this.textEdit.editor.mathOpen = true;
     dom.style.visibility = 'hidden';
     this.editor.show((r.left - box.left) * k, (r.top - box.top) * k, latex);
+    if (at) this.editor.caretAt(at.x, at.y, dom);
     this.roomForInline();
   }
 
@@ -1361,7 +1365,7 @@ export class Paper {
       },
       mathView: (id, latex) => this.inlineView(region, id, latex),
       newId: () => this.doc.newId(),
-      openMath: (dom, id, latex) => this.openInline(dom, id, latex),
+      openMath: (dom, id, latex, at) => this.openInline(dom, id, latex, at),
       refText: (l) => this.refShown(l),
       refChoices: () => this.refChoices(region),
       labelTaken: (l) => this.numbers.labels.has(l),
@@ -1632,14 +1636,15 @@ export class Paper {
       return;
     }
     const inText = press.math ? this.doc.find(press.math) : undefined;
+    const at = { x: e.clientX, y: e.clientY };
     if (inText?.kind === 'math' && press.slot) {
       this.select([]);
-      this.openSlot(inText.region, press.slot);
+      this.openSlot(inText.region, press.slot, at);
       return;
     }
     const item = this.doc.find(press.id);
     if (item?.kind === 'math' && press.slot) {
-      this.openSlot(item.region, press.slot);
+      this.openSlot(item.region, press.slot, at);
       return;
     }
     if (item?.kind === 'math' && (item.region.content.k === 'plot' || item.region.content.k === 'image')) {
@@ -1647,10 +1652,10 @@ export class Paper {
       return;
     }
     this.select([]);
-    if (item?.kind === 'math' && isEditable(item.region.content)) this.open(item.region, false);
+    if (item?.kind === 'math' && isEditable(item.region.content)) this.open(item.region, false, at);
     else if (item?.kind === 'text') {
-      this.openText(item.region, { x: e.clientX, y: e.clientY });
-      if (press.math) this.textEdit?.editor.openMath(press.math);
+      this.openText(item.region, at);
+      if (press.math) this.textEdit?.editor.openMath(press.math, at);
     }
     else if (item) this.select([press.id]);
   }
