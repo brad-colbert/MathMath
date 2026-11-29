@@ -14,7 +14,7 @@
 // see <https://www.gnu.org/licenses/>.
 
 /**
- * A panel for the selected plot's trace styles: color, line, weight and point symbol for each trace, as
+ * A panel for the selected plot's trace styles: lines or bars, color, line, weight and point symbol for each trace, as
  * Mathcad's trace format offers. Changes apply as they're made. Styles only change how a plot looks, so
  * nothing recalculates.
  */
@@ -22,7 +22,7 @@ import type { Doc } from '../app/document.js';
 import { tex } from '../latex/latex.js';
 import type { Content, Region, TraceStyle } from '../model/ast.js';
 import { mathMarkup } from './markup.js';
-import { SERIES, traceLook } from './plot.js';
+import { BAR_GAP, SERIES, barGapOf, traceLook } from './plot.js';
 
 type Plot = Extract<Content, { k: 'plot' }>;
 /** A change to a style: a value sets it, undefined goes back to the default for that part. */
@@ -38,6 +38,20 @@ export function withTraceStyle(c: Plot, n: number, change: StylePatch | null): P
   return traces.some((t) => t !== null) ? { ...rest, traces } : rest;
 }
 
+/** The plot with every trace drawn as bars, or, when all already are, every trace back to lines. */
+export function withBars(c: Plot): Plot {
+  const all = c.ys.length > 0 && c.ys.every((_, n) => c.traces?.[n]?.kind === 'bars');
+  return c.ys.reduce((p, _, n) => withTraceStyle(p, n, { kind: all ? undefined : 'bars' }), c);
+}
+
+/** The plot with its gap between bars set; the default is left out of the file. */
+export function withBarGap(c: Plot, gap: number): Plot {
+  const { barGap: _, ...rest } = c;
+  return gap === BAR_GAP ? rest : { ...rest, barGap: gap };
+}
+
+const KINDS: ['' | 'bars', string][] = [['', 'Lines'], ['bars', 'Bars']];
+const GAPS: [number, string][] = [[0, 'None (touching)'], [BAR_GAP, 'Small'], [0.4, 'Wide']];
 const LINES: [NonNullable<TraceStyle['line']> | '', string][] = [['', 'Automatic'], ['solid', 'Solid'], ['dash', 'Dashed'], ['dot', 'Dotted'], ['dashdot', 'Dash-dot'], ['none', 'None']];
 const WEIGHTS: [number, string][] = [[1, 'Thin'], [1.5, 'Normal'], [2.5, 'Thick'], [3.5, 'Heavy']];
 const POINTS: [NonNullable<TraceStyle['points']> | '', string][] = [['', 'Automatic'], ['none', 'None'], ['circle', 'Circle'], ['square', 'Square'], ['triangle', 'Triangle'], ['cross', 'Cross']];
@@ -113,6 +127,21 @@ export class TracePanel {
       this.el.appendChild(none);
       return;
     }
+    const select = <T extends string | number>(label: string, options: [T, string][], current: T, set: (v: T) => void): HTMLElement => {
+      const wrap = document.createElement('label');
+      wrap.textContent = `${label} `;
+      const s = document.createElement('select');
+      for (const [value, text] of options) {
+        const o = document.createElement('option');
+        o.value = String(value);
+        o.textContent = text;
+        if (value === current) o.selected = true;
+        s.appendChild(o);
+      }
+      s.addEventListener('change', () => set(options.find(([v]) => String(v) === s.value)![0]));
+      wrap.appendChild(s);
+      return wrap;
+    };
     c.ys.forEach((y, n) => {
       const look = traceLook(c, n);
       const style = c.traces?.[n] ?? {};
@@ -147,24 +176,10 @@ export class TracePanel {
       colors.appendChild(any);
       row.appendChild(colors);
 
-      const select = <T extends string | number>(label: string, options: [T, string][], current: T, set: (v: T) => void): HTMLElement => {
-        const wrap = document.createElement('label');
-        wrap.textContent = `${label} `;
-        const s = document.createElement('select');
-        for (const [value, text] of options) {
-          const o = document.createElement('option');
-          o.value = String(value);
-          o.textContent = text;
-          if (value === current) o.selected = true;
-          s.appendChild(o);
-        }
-        s.addEventListener('change', () => set(options.find(([v]) => String(v) === s.value)![0]));
-        wrap.appendChild(s);
-        return wrap;
-      };
       const controls = document.createElement('div');
       controls.className = 'controls';
       controls.append(
+        select('Draw', KINDS, style.kind ?? '', (v) => this.change(n, { kind: v || undefined })),
         select('Line', LINES, style.line ?? '', (v) => this.change(n, { line: v || undefined })),
         select('Weight', WEIGHTS, style.weight ?? 1.5, (v) => this.change(n, { weight: v })),
         select('Points', POINTS, style.points ?? '', (v) => this.change(n, { points: v || undefined })),
@@ -177,5 +192,21 @@ export class TracePanel {
       row.appendChild(controls);
       this.el.appendChild(row);
     });
+    // The gap belongs to the plot: bars side by side share it.
+    if (c.ys.some((_, n) => c.traces?.[n]?.kind === 'bars')) {
+      const row = document.createElement('div');
+      row.className = 'trace bars';
+      const controls = document.createElement('div');
+      controls.className = 'controls';
+      const current = GAPS.find(([g]) => g === barGapOf(c))?.[0] ?? BAR_GAP;
+      controls.appendChild(select('Gap between bars', GAPS, current, (gap) => {
+        const p = this.plot();
+        if (!p) return;
+        this.doc.update(p.region, (old) => (old.k === 'plot' ? withBarGap(old, gap) : old));
+        this.render();
+      }));
+      row.appendChild(controls);
+      this.el.appendChild(row);
+    }
   }
 }

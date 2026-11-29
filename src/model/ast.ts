@@ -105,6 +105,11 @@ export interface TraceStyle {
   /** Line weight, in points. */
   weight?: number;
   points?: 'none' | 'circle' | 'square' | 'triangle' | 'cross';
+  /**
+   * Drawn as bars from zero, in an X-Y plot, rather than a line. Several bar traces stand side by side at each x.
+   * Its line and points, if set, are drawn over the bars. Other kinds of plot draw it as a line.
+   */
+  kind?: 'bars';
 }
 
 /** A plot axis. Null limits are chosen from the data. */
@@ -170,7 +175,10 @@ export type Content =
       /** The angle a surface is seen from, in degrees: round the vertical, and above the horizontal. */
       view3d?: { azimuth: number; elevation: number };
       /** For a surface plot: the first surface's contour lines drawn on the floor of the box, below it. */
-      floorContours?: true }
+      floorContours?: true;
+      /** The gap between bars, as a fraction of the space for each x: 0 for bars that touch, as a histogram's
+       *  do. Left out, it's BAR_GAP (render/plot-svg.ts). */
+      barGap?: number }
   /**
    * Another worksheet's definitions, available from here on as if its regions were here. `file` is a file
    * name, matched without its extension against attached worksheets.

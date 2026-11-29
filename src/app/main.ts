@@ -34,7 +34,7 @@ import { chooseMap, mapChoices, paletteFor } from '../ui/colormap.js';
 import { BUILTIN_MAPS, DEFAULT_MAP, type MapRows } from '../engine/colormaps.js';
 /** A vector field's default, dark arrows as Mathcad draws them, in Color map…. */
 const INK = 'ink';
-import { TracePanel } from '../ui/trace-panel.js';
+import { TracePanel, withBars } from '../ui/trace-panel.js';
 import { saveWorksheet } from '../format/native.js';
 import { emptyWorksheet } from '../format/native.js';
 import { type Content, type NumberFormat, PAPERS, type Paper as PaperSize, type TextRegion, type TextStyle, type Worksheet, onPaper, paperOf, textStyleOf } from '../model/ast.js';
@@ -745,6 +745,7 @@ const formats: [string, 'plot' | 'image', (c: Content) => Content][] = [
   ['Log x axis', 'plot', (c) => (c.k === 'plot' ? { ...c, xAxis: { ...c.xAxis, log: !c.xAxis.log } } : c)],
   ['Log y axis', 'plot', (c) => (c.k === 'plot' ? { ...c, yAxis: { ...c.yAxis, log: !c.yAxis.log } } : c)],
   ['Points instead of lines', 'plot', (c) => (c.k === 'plot' ? { ...c, markers: !c.markers } : c)],
+  ['Bars instead of lines', 'plot', (c) => (c.k === 'plot' ? withBars(c) : c)],
   // What kind of plot: how it's drawn, not what's calculated, so switching never recalculates.
   ['X-Y plot', 'plot', (c) => (c.k === 'plot' ? withView(c, undefined) : c)],
   ['Polar plot', 'plot', (c) => (c.k === 'plot' ? withView(c, 'polar') : c)],

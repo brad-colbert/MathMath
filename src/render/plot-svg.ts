@@ -37,7 +37,7 @@ export const POINTS: readonly NonNullable<TraceStyle['points']>[] = ['none', 'ci
 export const svgId = (id: string | undefined): string => (id ?? '').replace(/[^A-Za-z0-9_-]/g, '_');
 
 /** How trace n is drawn: its own style where set, the plot's defaults otherwise. */
-export function traceLook(c: Plot, n: number): { color: string; dash: string; line: boolean; weight: number; points: NonNullable<TraceStyle['points']> } {
+export function traceLook(c: Plot, n: number): { color: string; dash: string; line: boolean; weight: number; points: NonNullable<TraceStyle['points']>; bars: boolean } {
   // A file's styles go into the drawing's markup, so only values the trace panel could have made are used.
   const given = c.traces?.[n] ?? {};
   const s: { [K in keyof TraceStyle]?: TraceStyle[K] | undefined } = {
@@ -46,13 +46,49 @@ export function traceLook(c: Plot, n: number): { color: string; dash: string; li
     weight: typeof given.weight === 'number' && given.weight > 0 && given.weight <= 50 ? given.weight : undefined,
     points: given.points && POINTS.includes(given.points) ? given.points : undefined,
   };
+  // Bars are an X-Y plot's; other views draw the trace as a line. A bar trace has no line or points unless given.
+  const bars = given.kind === 'bars' && c.view === undefined;
   return {
     color: s.color ?? SERIES[n % SERIES.length]!,
     dash: s.line ? LINE_DASHES[s.line] : DASHES[n % DASHES.length]!,
-    line: s.line ? s.line !== 'none' : !c.markers,
+    line: s.line ? s.line !== 'none' : !c.markers && !bars,
     weight: s.weight ?? 1.5,
-    points: s.points ?? (c.markers ? 'circle' : 'none'),
+    points: s.points ?? (c.markers && !bars ? 'circle' : 'none'),
+    bars,
   };
+}
+
+/** The gap between bars when the plot doesn't set one, as a fraction of the space for each x. */
+export const BAR_GAP = 0.2;
+
+/** The plot's gap between bars, from 0 (touching) to 0.9. A file's value outside that is ignored. */
+export const barGapOf = (c: Plot): number => (typeof c.barGap === 'number' && c.barGap >= 0 && c.barGap <= 0.9 ? c.barGap : BAR_GAP);
+
+/** A bar as drawn, in points, for the page's hover: trace n's point i. */
+export interface BarRect { x: number; y: number; w: number; h: number; n: number; i: number }
+
+/**
+ * Where the bars of an X-Y plot go, in the x axis's own terms (log10 of x on a log axis): the space for each x, the
+ * smallest gap between the bar traces' x values, and each bar trace's offset from its x and width. Bar traces stand
+ * side by side, in their order in the plot, so the legend reads left to right.
+ */
+export function barLayout(c: Plot, traces: PlotData['traces'], log: boolean): { unit: number; offset: Map<number, number>; width: number } | null {
+  const ns = traces.map((_, n) => n).filter((n) => traceLook(c, n).bars && !traces[n]!.error);
+  if (ns.length === 0) return null;
+  const xs: number[] = [];
+  for (const n of ns) for (const x of traces[n]!.x) if (Number.isFinite(x) && !(log && x <= 0)) xs.push(log ? Math.log10(x) : x);
+  xs.sort((a, b) => a - b);
+  let unit = Infinity;
+  for (let i = 1; i < xs.length; i++) {
+    const d = xs[i]! - xs[i - 1]!;
+    if (d > 1e-12 * Math.max(1, Math.abs(xs[i]!)) && d < unit) unit = d;
+  }
+  // One x, or all the same: a bar as wide as one step of the x values would be, if they were 0, 1, 2…
+  if (!Number.isFinite(unit)) unit = log ? 0.2 : 1;
+  const group = unit * (1 - barGapOf(c));
+  const width = group / ns.length;
+  const offset = new Map(ns.map((n, k) => [n, -group / 2 + (k + 0.5) * width]));
+  return { unit, offset, width };
 }
 
 /** A point symbol at (x, y), its size following the line weight. */
@@ -71,6 +107,7 @@ export const SECONDARY = '#52514e';
 /** A trace's entry in the legend: its line and point symbol, so color is never alone. */
 export function legendSwatch(c: Plot, n: number): string {
   const look = traceLook(c, n);
+  if (look.bars) return `<svg width="16pt" height="8pt" viewBox="0 0 16 8"><rect x="3" y="0.5" width="10" height="7" fill="${look.color}"/></svg>`;
   const line = look.line ? `<line x1="0" y1="4" x2="16" y2="4" stroke="${look.color}" stroke-width="${look.weight}"${look.dash ? ` stroke-dasharray="${look.dash}"` : ''}/>` : '';
   const mark = look.points !== 'none' || !look.line ? symbol(look.points !== 'none' ? look.points : 'circle', 8, 4, look.color, Math.min(look.weight, 1.5)) : '';
   return `<svg width="16pt" height="8pt" viewBox="0 0 16 8">${line}${mark}</svg>`;
@@ -175,8 +212,35 @@ export function xySvg(c: Plot, data: PlotData | undefined, problem: string | und
   };
   const area = { x: m.left, y: m.top, w: Math.max(20, w - m.left - m.right), h: Math.max(20, h - m.top - m.bottom) };
   const traces = data?.traces ?? [];
-  const sx = scaleFor(traces.map((t) => t.x), c.xAxis.log, data?.limits.xmin, data?.limits.xmax);
-  const sy = scaleFor(traces.map((t) => t.y), c.yAxis.log, data?.limits.ymin, data?.limits.ymax);
+  // Bars stand on 0, so a y axis fitted to the data takes it in. An x axis fitted to the data ends half a bar past the
+  // first and last x: exactly, on a linear axis, rather than rounded out to the next tick, which would leave a bar's
+  // width or more empty; on a log axis, out to whole decades, as any log axis is.
+  const bars = barLayout(c, traces, c.xAxis.log);
+  const xFit = traces.map((t) => t.x);
+  const yFit = traces.map((t) => t.y);
+  let [xmin, xmax] = [data?.limits.xmin, data?.limits.xmax];
+  if (bars) {
+    const at = (v: number): number => (c.xAxis.log ? 10 ** v : v);
+    let [lo, hi] = [Infinity, -Infinity];
+    traces.forEach((t, n) => {
+      const half = bars.offset.has(n) ? bars.unit / 2 : 0;
+      for (const x of t.x) {
+        if (!Number.isFinite(x) || (c.xAxis.log && x <= 0)) continue;
+        const v = c.xAxis.log ? Math.log10(x) : x;
+        lo = Math.min(lo, v - half);
+        hi = Math.max(hi, v + half);
+      }
+    });
+    if (lo < hi && c.xAxis.log) xFit.push(Float64Array.of(at(lo), at(hi)));
+    else if (lo < hi) {
+      xmin ??= lo;
+      xmax ??= hi;
+    }
+    if (!c.yAxis.log) yFit.push(Float64Array.of(0));
+  }
+  const sx = scaleFor(xFit, c.xAxis.log, xmin, xmax);
+  const sy = scaleFor(yFit, c.yAxis.log, data?.limits.ymin, data?.limits.ymax);
+  const rects: BarRect[] = [];
   const parts: string[] = [`<svg class="plot-svg" width="${w}pt" height="${h}pt" viewBox="0 0 ${w} ${h}" font-family="system-ui, sans-serif" font-size="8">`];
   const message = problem ?? traces.find((t) => t.error)?.error ?? (c.ys.length === 0 ? undefined : typeof sx === 'string' ? sx : typeof sy === 'string' ? sy : undefined);
   parts.push(`<rect x="${area.x}" y="${area.y}" width="${area.w}" height="${area.h}" fill="none" stroke="${SECONDARY}" stroke-width="0.75"/>`);
@@ -202,6 +266,28 @@ export function xySvg(c: Plot, data: PlotData | undefined, problem: string | und
     }
     parts.push(`<clipPath id="clip-${svgId(id)}"><rect x="${area.x}" y="${area.y}" width="${area.w}" height="${area.h}"/></clipPath>`);
     parts.push(`<g clip-path="url(#clip-${svgId(id)})">`);
+    // Bars first, so a line or points drawn with them stay on top. Each runs from 0, or from the bottom of a log
+    // axis, to its value, held to just past the plot area so a far-off 0 makes no huge numbers.
+    if (bars) {
+      const clamp = (v: number): number => Math.min(area.y + area.h + 1, Math.max(area.y - 1, v));
+      const base = clamp(Y(sy.log ? sy.lo : 0));
+      for (const [n, offset] of bars.offset) {
+        const t = traces[n]!;
+        const { color } = traceLook(c, n);
+        for (let i = 0; i < t.x.length; i++) {
+          const [x, y] = [t.x[i]!, t.y[i]!];
+          if (!Number.isFinite(x) || !Number.isFinite(y) || (c.xAxis.log && x <= 0) || (sy.log && y <= 0)) continue;
+          const left = (c.xAxis.log ? Math.log10(x) : x) + offset - bars.width / 2;
+          const [x0, x1] = c.xAxis.log ? [X(10 ** left), X(10 ** (left + bars.width))] : [X(left), X(left + bars.width)];
+          const top = clamp(Y(y));
+          const r = { x: x0, y: Math.min(top, base), w: x1 - x0, h: Math.abs(base - top), n, i };
+          rects.push(r);
+          // A thin white edge keeps touching bars apart, when there's room for it.
+          const edge = r.w > 3 ? ' stroke="#fff" stroke-width="0.5"' : '';
+          parts.push(`<rect x="${r.x.toFixed(2)}" y="${r.y.toFixed(2)}" width="${r.w.toFixed(2)}" height="${r.h.toFixed(2)}" fill="${color}"${edge}/>`);
+        }
+      }
+    }
     traces.forEach((t, n) => {
       const look = traceLook(c, n);
       const { color, dash } = look;
@@ -218,7 +304,7 @@ export function xySvg(c: Plot, data: PlotData | undefined, problem: string | und
       }
       if (d && look.line) parts.push(`<path d="${d}" fill="none" stroke="${color}" stroke-width="${look.weight}" stroke-linejoin="round" stroke-linecap="round"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`);
       // A lone point always shows, or there'd be nothing to see.
-      const points = look.points !== 'none' ? look.points : t.x.length === 1 || !look.line ? 'circle' : 'none';
+      const points = look.points !== 'none' || look.bars ? look.points : t.x.length === 1 || !look.line ? 'circle' : 'none';
       if (points !== 'none') {
         for (let i = 0; i < t.x.length; i++) {
           if (usable(i)) parts.push(symbol(points, X(t.x[i]!), Y(t.y[i]!), color, look.weight));
@@ -229,7 +315,7 @@ export function xySvg(c: Plot, data: PlotData | undefined, problem: string | und
   }
   if (message) parts.push(`<text class="plot-problem" x="${area.x + area.w / 2}" y="${area.y + area.h / 2}" text-anchor="middle" fill="#c00">${esc(message)}</text>`);
   parts.push('</svg>');
-  return { svg: parts.join(''), m, area, sx, sy, traces };
+  return { svg: parts.join(''), m, area, sx, sy, traces, bars: rects };
 }
 
 /** A polar plot's drawing: x is the angle, in radians, and each y a radius. `ends` labels the outer ring too. */

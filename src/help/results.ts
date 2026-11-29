@@ -462,6 +462,7 @@ export const RESULTS: Record<string, string[]> = {
   "topic:plots-1": ["",""],
   "topic:plots-2": ["","",""],
   "topic:plots-3": ["",""],
+  "topic:plots-4": ["",""],
   "topic:programs-1": ["","55"],
   "topic:random-1": ["0.267","0.975","1.96"],
   "topic:random-2": ["0.865","19.2","0.404"],

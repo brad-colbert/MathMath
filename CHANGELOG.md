@@ -8,6 +8,26 @@ patch version is fixes only. Each release is a git tag, `v` plus the version.
 The `.mathmath` file format has its own version number, stored in each file. It changes only when the format
 does, and those changes are noted here.
 
+## [0.71.0] - 2026-11-29
+
+Bar charts, alone or with lines over them.
+
+### Added
+
+- Bar charts. Format → Bars instead of lines draws every trace of an X-Y plot as bars, and choosing it again goes
+  back to lines. Trace styles… has Draw: Lines or Bars for each trace, so bars and a curve can share a plot, such as
+  a histogram and the curve it should follow. Bars stand on 0, or rise from the bottom of a log axis, and negative
+  values hang below 0. Several bar traces stand side by side at each x, in the order they're typed. The gap between
+  bars is set in Trace styles…: small by default, none so bars touch, as a histogram's do, or wide. The axes fitted to
+  the data take in 0 and half a bar past the first and last x. Hovering anywhere in a bar's column reads that bar,
+  and a line drawn over bars is read near its points.
+  Other kinds of plot draw a bar trace as a line. Bars print as vectors and appear on static worksheet pages too.
+- A gallery example, Rooftop solar, month by month: a house's use and its panels' output as bars side by side, and
+  the monthly net as bars with the running balance drawn as a line over them. The tolerance example's histogram is
+  now drawn as touching bars under its normal curve.
+- The file format: a trace's style can say it's drawn as bars, and a plot can store its gap between bars (format
+  version still 1). Older versions open such files and draw the bars as lines.
+
 ## [0.70.0] - 2026-11-28
 
 A click on math puts the caret where you clicked.

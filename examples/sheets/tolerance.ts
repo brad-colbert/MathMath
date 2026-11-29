@@ -22,7 +22,7 @@ export const tolerance: Example = {
   title: 'Ten thousand voltage dividers',
   summary: 'Worst case or Monte Carlo? Random parts, statistics and a histogram for a divider built from 5% resistors.',
   description: 'A sensor needs 1.6 V, made from a 5 V supply by a 10 kΩ and a 4.7 kΩ resistor of 5% tolerance. The worst case puts each part at the edge of its tolerance in the direction that hurts, giving the lowest and highest outputs, about ±7% from nominal.\n\n'
-    + 'The Monte Carlo part draws ten thousand values for each resistor with rnorm, taking the tolerance as three standard deviations, and the vectorize arrow computes the output board by board. mean and stdev summarize the result, and the sheet finds the fraction of boards more than 2% from nominal and the extremes with min and max. A 40-bin histogram is plotted against the normal curve from dnorm with the same mean and standard deviation. Reroll builds a fresh ten thousand.',
+    + 'The Monte Carlo part draws ten thousand values for each resistor with rnorm, taking the tolerance as three standard deviations, and the vectorize arrow computes the output board by board. mean and stdev summarize the result, and the sheet finds the fraction of boards more than 2% from nominal and the extremes with min and max. A 40-bin histogram is drawn as touching bars under the normal curve from dnorm with the same mean and standard deviation. Reroll builds a fresh ten thousand.',
   build(s) {
     s.text('Ten thousand voltage dividers. A sensor needs 1.6 V, made from a 5 V supply by two resistors of 5% tolerance. The worst case says how far off a board could be; a Monte Carlo run says how far off boards actually are.');
     s.section('The design.', true);
@@ -64,7 +64,7 @@ export const tolerance: Example = {
     s.plot(
       {
         x: 'x', ys: [col('H', 1), '\\overrightarrow{g\\left(x\\right)}'], width: 300, height: 170, yTitle: 'boards',
-        traces: [{ color: '#2563eb', line: 'none', points: 'circle' }, { color: '#d97706', line: 'solid', weight: 2 }],
+        traces: [{ color: '#2563eb', kind: 'bars' }, { color: '#d97706', line: 'solid', weight: 2 }], barGap: 0,
       },
       { text: 'Reroll on the toolbar builds a new ten thousand: the histogram shifts a little, the statistics hardly at all.', x: 340 },
     );

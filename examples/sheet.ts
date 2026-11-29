@@ -81,6 +81,8 @@ export interface PlotOptions {
   yMin?: string;
   yMax?: string;
   traces?: Plot['traces'];
+  /** The gap between bars, as a fraction of the space for each x: 0 for bars that touch. */
+  barGap?: number;
   /** A surface plot's first surface's contour lines, drawn on the floor below it. */
   floorContours?: boolean;
   /** Indent from the left margin, in points. */
@@ -314,6 +316,7 @@ export class Sheet {
       ...(o.colorMap ? { colorMap: o.colorMap } : {}),
       ...(o.title !== undefined ? { title: o.title } : {}),
       ...(o.traces ? { traces: o.traces } : {}),
+      ...(o.barGap !== undefined ? { barGap: o.barGap } : {}),
       ...(o.floorContours ? { floorContours: true as const } : {}),
     };
     this.ws.regions.push({ id: String(this.id++), left, top: this.y, alignX: left, alignY: this.y, disabled: false, content });

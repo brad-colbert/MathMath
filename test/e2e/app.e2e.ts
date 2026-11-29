@@ -1094,7 +1094,7 @@ function check(name: string, ok: boolean, detail: unknown = ''): void {
   await ps.evaluate(() => {
     const row = document.querySelectorAll<HTMLElement>('#trace-panel .trace')[0]!;
     row.querySelectorAll<HTMLButtonElement>('.swatch')[1]!.click();
-    const line = row.querySelectorAll<HTMLSelectElement>('select')[0]!;
+    const line = [...row.querySelectorAll<HTMLLabelElement>('label')].find((l) => l.textContent!.startsWith('Line'))!.querySelector('select')!;
     line.value = 'none';
     line.dispatchEvent(new Event('change'));
   });
@@ -1115,6 +1115,76 @@ function check(name: string, ok: boolean, detail: unknown = ''): void {
   await ps.evaluate(() => document.querySelectorAll<HTMLElement>('#trace-panel .trace')[0]!.querySelector<HTMLButtonElement>('.controls button')!.click());
   await sleep(80);
   check('Default puts the trace back', (await ps.evaluate(() => (window as any).mathmath.doc.ws.regions[1].content.traces)) === undefined);
+  // Bars: Format → Bars instead of lines turns every trace to bars, side by side, and the panel sets the gap.
+  await ps.evaluate(() => [...document.querySelectorAll<HTMLButtonElement>('#toolbar .menu button')].find((b) => b.textContent === 'Bars instead of lines')!.click());
+  await idleP(ps);
+  await sleep(120);
+  const barred = await ps.evaluate(() => {
+    const d = (window as any).mathmath.doc;
+    const el = document.querySelector<HTMLElement>('.region.plot')!;
+    const rects = [...el.querySelectorAll<SVGRectElement>('.plot-svg g rect')];
+    return {
+      traces: d.ws.regions[1].content.traces, ran: d.lastRan, rects: rects.length,
+      blue: rects.filter((r) => r.getAttribute('fill') === '#2a78d6').map((r) => +r.getAttribute('x')!),
+      orange: rects.filter((r) => r.getAttribute('fill') === '#eb6834').map((r) => +r.getAttribute('x')!),
+      gapRow: !!document.querySelector('#trace-panel .trace.bars select'),
+      draw: [...document.querySelectorAll<HTMLLabelElement>('#trace-panel .trace label')].filter((l) => l.textContent!.startsWith('Draw')).map((l) => l.querySelector('select')!.value),
+    };
+  });
+  check('Bars instead of lines draws each trace as bars, side by side, calculating nothing',
+    JSON.stringify(barred.traces) === '[{"kind":"bars"},{"kind":"bars"}]' && barred.rects === 22 && barred.orange[0]! > barred.blue[0]! && JSON.stringify(barred.ran) === '[]', barred);
+  check('the open panel shows bars and the gap between them', barred.gapRow && barred.draw.join() === 'bars,bars', barred);
+  await ps.evaluate(() => {
+    const gap = document.querySelector<HTMLSelectElement>('#trace-panel .trace.bars select')!;
+    gap.value = '0';
+    gap.dispatchEvent(new Event('change'));
+  });
+  await sleep(100);
+  check('the gap is the plot\'s, and none makes bars touch', (await ps.evaluate(() => (window as any).mathmath.doc.ws.regions[1].content.barGap)) === 0);
+  // Hovering anywhere in a bar's column reads that bar, even near the top of the plot, far above a short bar.
+  const barHover = await ps.evaluate(() => {
+    const r = [...document.querySelectorAll<SVGRectElement>('.region.plot .plot-svg g rect')].find((b) => b.getAttribute('fill') === '#2a78d6')!.getBoundingClientRect();
+    const box = document.querySelector('.region.plot .plot-svg rect')!.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: box.top + 6 };
+  });
+  await ps.mouse.move(barHover.x, barHover.y);
+  await sleep(60);
+  const barRead = await ps.evaluate(() => document.querySelector<HTMLElement>('.region.plot .readout')!.textContent);
+  check('hover in a bar\'s column reads that bar', barRead === 'trace 1: x = 0, y = 0', barRead);
+  // A line over bars: the second trace back to a line, then a pointer on one of its points reads the line, and the
+  // same column away from the line reads the bar.
+  await ps.evaluate(() => {
+    const draw = [...document.querySelectorAll<HTMLLabelElement>('#trace-panel .trace label')].filter((l) => l.textContent!.startsWith('Draw'))[1]!.querySelector('select')!;
+    draw.value = '';
+    draw.dispatchEvent(new Event('change'));
+  });
+  await sleep(120);
+  const onLine = await ps.evaluate(() => {
+    const svg = document.querySelector<SVGSVGElement>('.region.plot .plot-svg')!;
+    const box = svg.getBoundingClientRect();
+    const k = box.width / svg.viewBox.baseVal.width;
+    const d = svg.querySelector('path[stroke="#eb6834"]')!.getAttribute('d')!;
+    const [x, y] = [...d.matchAll(/[ML]([-\d.]+) ([-\d.]+)/g)].map((m) => [+m[1]!, +m[2]!])[4]!;
+    const area = svg.querySelector('rect')!.getBBox();
+    return { x: box.left + x! * k, y: box.top + y! * k, low: box.top + (area.y + area.height - 2) * k };
+  });
+  await ps.mouse.move(onLine.x, onLine.y);
+  await sleep(60);
+  const lineRead = await ps.evaluate(() => document.querySelector<HTMLElement>('.region.plot .readout')!.textContent);
+  await ps.mouse.move(onLine.x, onLine.low);
+  await sleep(60);
+  const columnRead = await ps.evaluate(() => document.querySelector<HTMLElement>('.region.plot .readout')!.textContent);
+  check('a line over bars is read at its points, and the bar elsewhere in its column',
+    lineRead === 'trace 2: x = 2, y = 4' && columnRead === 'trace 1: x = 2, y = 2', { lineRead, columnRead });
+  await ps.evaluate(() => {
+    const draw = [...document.querySelectorAll<HTMLLabelElement>('#trace-panel .trace label')].filter((l) => l.textContent!.startsWith('Draw'))[1]!.querySelector('select')!;
+    draw.value = 'bars';
+    draw.dispatchEvent(new Event('change'));
+  });
+  await sleep(100);
+  await ps.evaluate(() => [...document.querySelectorAll<HTMLButtonElement>('#toolbar .menu button')].find((b) => b.textContent === 'Bars instead of lines')!.click());
+  await sleep(100);
+  check('choosing it again goes back to lines', (await ps.evaluate(() => (window as any).mathmath.doc.ws.regions[1].content.traces)) === undefined);
   await ps.keyboard.press('Escape');
   await sleep(60);
   check('Esc closes the panel', await ps.evaluate(() => document.getElementById('trace-panel')!.hidden === true));
