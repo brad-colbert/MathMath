@@ -17,6 +17,7 @@
  * The one math editor. It stays mounted and moves over the active region: a field created on
  * demand loses keystrokes while it starts. Keys that behave as in Mathcad are handled here.
  */
+import { matchingPoint } from './caret.js';
 import * as mathlive from 'mathlive';
 import { exactStrings } from './markup.js';
 
@@ -34,7 +35,8 @@ interface Field extends HTMLElement {
   setValue(value: string, options?: object): void;
   insert(value: string, options?: object): boolean;
   executeCommand(command: string | unknown[]): boolean;
-  getElementInfo(offset: number): { depth?: number } | undefined;
+  getElementInfo(offset: number): { depth?: number; bounds?: DOMRect; latex?: string } | undefined;
+  getOffsetFromPoint(x: number, y: number, options?: { bias?: -1 | 0 | 1 }): number;
 }
 type MathfieldElement = Field;
 const MathfieldElement = (mathlive as unknown as {
@@ -186,13 +188,40 @@ export class Editor {
     const f = this.field;
     f.style.left = `${left}pt`;
     f.style.top = `${top}pt`;
-    f.setValue(latex, { silenceNotifications: true });
+    // Math, always: left to itself, MathLive reads the new math in the mode at the old caret, so math last left with
+    // the caret in a string came back as words, its LaTeX spelled out.
+    f.setValue(latex, { silenceNotifications: true, mode: 'math' });
     this.baseline = f.getValue('latex-unstyled');
     this.inName = false;
     this.open = true;
     if (touchScreen()) f.mathVirtualKeyboardPolicy = 'auto';
     f.focus();
     f.position = f.lastOffset;
+  }
+
+  /**
+   * Puts the caret where the math was clicked, at `x, y` in the window, rather than at the end. `drawn` is the math as
+   * drawn on the paper, where the click was: the editor lays it out a little differently, so the glyph clicked is
+   * found in it (caret.ts). Over a blank ■, the blank is chosen, so typing fills it. A click past the math, as on its
+   * answer, leaves the caret at the end.
+   */
+  caretAt(x: number, y: number, drawn: Element): void {
+    const f = this.field;
+    const p = f.shadowRoot ? matchingPoint(drawn, f.shadowRoot, x, y) : null;
+    if (!p) return;
+    const at = f.getOffsetFromPoint(p.x, p.y);
+    if (!(at >= 0 && at <= f.lastOffset)) return;
+    f.position = at;
+    // The atom at an offset is the one just before it: the blank is one of the two either side of the caret.
+    for (const o of [at, at + 1]) {
+      if (o < 1 || o > f.lastOffset) continue;
+      const info = f.getElementInfo(o);
+      const r = info?.bounds;
+      if (info?.latex?.includes('placeholder') && r && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom) {
+        f.selection = { ranges: [[o - 1, o]], direction: 'forward' };
+        return;
+      }
+    }
   }
 
   /** The math before and after the caret, for finding the name it's on. */
@@ -304,7 +333,7 @@ export class Editor {
     const split = latex.indexOf('\\coloneq');
     const head = split >= 0 ? latex.slice(0, split + '\\coloneq'.length) : '';
     const body = split >= 0 ? latex.slice(split + '\\coloneq'.length) : latex;
-    f.setValue(`${head}${PROGRAM_OPEN}${body.trim() || '\\placeholder{}'}\\\\\\placeholder{}${PROGRAM_CLOSE}`, { silenceNotifications: true });
+    f.setValue(`${head}${PROGRAM_OPEN}${body.trim() || '\\placeholder{}'}\\\\\\placeholder{}${PROGRAM_CLOSE}`, { silenceNotifications: true, mode: 'math' });
     // A new program starts on its first line. Existing math stays there, and typing moves to the next.
     f.position = body.trim() ? f.lastOffset : 0;
     f.executeCommand(body.trim() ? 'moveToPreviousPlaceholder' : 'moveToNextPlaceholder');
@@ -315,7 +344,7 @@ export class Editor {
     const f = this.field;
     const latex = this.value();
     const bare = latex.replace(/\\to\s*$/, '');
-    if (bare !== latex) f.setValue(bare, { silenceNotifications: true });
+    if (bare !== latex) f.setValue(bare, { silenceNotifications: true, mode: 'math' });
     f.position = f.lastOffset;
   }
 
